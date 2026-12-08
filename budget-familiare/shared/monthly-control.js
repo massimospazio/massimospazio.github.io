@@ -125,6 +125,8 @@ function buildControl(approved,live,meta={},horizon="PLAN"){
   .filter(m=>/^\d{4}-\d\d-01$/.test(m)).sort();
  if(!approvedMonths.length)return {error:"Il Piano approvato non contiene mesi: verifica il Piano salvato."};
  const approvedStart=approvedMonths[0],approvedEnd=approvedMonths[approvedMonths.length-1];
+ const approvedDate=Number.isFinite(Date.parse(approved.approved_at))?
+  new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(approved.approved_at)):"";
  const start=horizon==="CALENDAR"?current.slice(0,4)+"-01-01":horizon==="ROLLING_12"?current:approvedStart;
  const end=horizon==="CALENDAR"||horizon==="ROLLING_12"?addMonth(start,11):approvedEnd;
  const months=[];for(let m=start;m<=end&&months.length<120;m=addMonth(m,1))months.push(m);
@@ -133,6 +135,7 @@ function buildControl(approved,live,meta={},horizon="PLAN"){
  const rows=[];
  for(const [direction,data] of [["EXPENSE",exp],["INCOME",inc]]){
   const forecast=new Map((data.forecast_monthly||[]).map(m=>[String(m.category_id)+"|"+String(m.month),m]));
+  const forecastMonths=new Set((data.forecast_monthly||[]).map(m=>String(m.month)));
   const historic=new Map((data.actual_monthly||[]).map(m=>[String(m.category_id)+"|"+String(m.month),m]));
   const snapshot=approved?.[direction.toLowerCase()+"_at_approval"];
   const atApprovalMap=new Map((snapshot?.forecast_monthly||[]).map(m=>[String(m.category_id)+"|"+String(m.month),m]));
@@ -170,11 +173,16 @@ function buildControl(approved,live,meta={},horizon="PLAN"){
     const approvalEstimate=!old&&atApproval&&Number.isFinite(Number(atApproval.effective_amount))?num(atApproval.effective_amount):null;
     const actual=old?(a?num(a.amount):0):(month===current?num(f?.actual_to_date):0);
     const predicted=old?actual:(f?num(f.effective_amount):(cat._archived?null:0));
-    const planned=has(entry,month)&&Number.isFinite(Number(entry[month]))?num(entry[month]):null;
+    const rawTarget=entry[month],planned=has(entry,month)&&rawTarget!==null&&rawTarget!==""&&Number.isFinite(Number(rawTarget))?num(rawTarget):null;
+     const rawApproval=atApproval?.effective_amount;
+     const approvalForecast=approvedDate&&rawApproval!==null&&rawApproval!==undefined&&rawApproval!==""&&Number.isFinite(Number(rawApproval))?Number(rawApproval):null;
+     const savedForecast=approvedDate&&approvedDate<month?approvalForecast:null;
+     const rawForecast=f?.effective_amount;
+     const forecastKnown=old||(!f&&!cat._archived&&forecastMonths.has(month))||(rawForecast!==null&&rawForecast!==undefined&&rawForecast!==""&&Number.isFinite(Number(rawForecast)));
     const status=old?"CLOSED":planned!==null?"APPROVED":"PROVISIONAL";
     const delta=(!old&&planned!==null&&predicted!==null)?
        round(direction==="EXPENSE"?planned-predicted:predicted-planned):null;
-    rec.months[month]={month,actual,forecast:predicted,atApproval:approvalEstimate,plan:planned,status,delta};
+    rec.months[month]={month,actual,forecast:predicted,forecastKnown,approvalForecast,savedForecast,atApproval:approvalEstimate,plan:planned,status,delta};
    }
    rows.push(rec);
   }
@@ -1024,11 +1032,16 @@ function renderControlBoardStatistics(items,direction){
  function categoryGraphData(model,month,rows){
   const end=month<model.current?month:model.current, months=[];
   for(let m=model.approvedStart;m&&m<=end&&months.length<120;m=addMonth(m,1))months.push(m);
+  const historicMonths=new Set(model.rows.flatMap(r=>(r.history||[]).map(h=>h.month)));
+  let prior=0,priorKnown=true;
   const values=months.map(m=>{
+   const priorMonth=addMonth(m,-12);
+   priorKnown=priorKnown&&m<model.current&&historicMonths.has(priorMonth);
+   if(priorKnown)prior=round(prior+rows.reduce((sum,r)=>sum+num(r.actualByMonth?.[priorMonth]),0));
    const metrics=rows.map(r=>controlRowCumulative(r,m,model));
    const plan=metrics.every(x=>x.plan!==null)?round(metrics.reduce((a,x)=>a+x.plan,0)):null;
    const actual=metrics.every(x=>x.actual!==null)?round(metrics.reduce((a,x)=>a+x.actual,0)):null;
-   return {month:m,plan,actual};
+   return {month:m,plan,actual,prior:priorKnown?prior:null};
   });
   const deviations=rows.map(r=>months.map(m=>{
    if(!has(r.approvedTargets,m)||!Number.isFinite(Number(r.approvedTargets[m])))return null;
@@ -1047,7 +1060,7 @@ function renderControlBoardStatistics(items,direction){
   const d=categoryGraphData(model,month,rows),colors=["#315bbc","#dd8c2d","#8059b4","#178b79","#c55769","#817336","#5f83a8","#a2643f"];
   const common={responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"bottom",labels:{usePointStyle:true,boxWidth:9,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+(c.parsed.y===null?"—":money(c.parsed.y))}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0}},y:{ticks:{callback:v=>new Intl.NumberFormat("it-IT",{notation:"compact",maximumFractionDigits:1}).format(v)+" €"}}}};
   categoryGraphCharts.push(new root.Chart(first.getContext("2d"),{type:"bar",data:{labels:d.months.map(displayMonth),datasets:rows.map((r,i)=>({label:r.name,data:d.deviations[i],backgroundColor:colors[i%colors.length],stack:"scostamenti"}))},options:{...common,scales:{...common.scales,x:{...common.scales.x,stacked:true},y:{...common.scales.y,stacked:true}}}}));
-  categoryGraphCharts.push(new root.Chart(second.getContext("2d"),{type:"line",data:{labels:d.months.map(displayMonth),datasets:[{label:"Piano cumulato",data:d.values.map(x=>x.plan),borderColor:"#315bbc",backgroundColor:"#315bbc",pointRadius:3,tension:0,spanGaps:false},{label:"Consuntivo cumulato",data:d.values.map(x=>x.actual),borderColor:"#c46a2d",backgroundColor:"#c46a2d",borderDash:[6,4],pointRadius:4,tension:0,spanGaps:false}]},options:common}));
+  categoryGraphCharts.push(new root.Chart(second.getContext("2d"),{type:"line",data:{labels:d.months.map(displayMonth),datasets:[{label:"Piano cumulato",data:d.values.map(x=>x.plan),borderColor:"#315bbc",backgroundColor:"#315bbc",pointRadius:3,tension:0,spanGaps:false},{label:"Consuntivo cumulato",data:d.values.map(x=>x.actual),borderColor:"#c46a2d",backgroundColor:"#c46a2d",borderDash:[6,4],pointRadius:4,tension:0,spanGaps:false},{label:"Stesso periodo anno precedente",data:d.values.map(x=>x.prior),borderColor:"#9874d3",backgroundColor:"#9874d3",borderDash:[2,4],pointRadius:3,tension:0,spanGaps:false}]},options:common}));
  }
  function renderBoardCategoryGraphs(model,month){
   const rows=model.rows.filter(r=>r.direction===controlUi.boardDirection), groups=new Map();
@@ -1069,7 +1082,7 @@ function renderControlBoardStatistics(items,direction){
    '<div class="bf-category-graph-select"><label>Categoria L1 <select data-bf-category-graph-l1>'+keys.map(k=>'<option value="'+esc(k)+'"'+(k===controlUi.categoryGraphL1?' selected':'')+'>'+esc(groups.get(k)[0].l1Name)+'</option>').join('')+'</select></label> '+
    '<label>Dettaglio L2 <select data-bf-category-graph-l2><option value="">Tutte le L2</option>'+items.map(r=>'<option value="'+esc(r.id)+'"'+(r.id===controlUi.categoryGraphL2?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select></label></div>'+
    '<p class="bf-control-muted">Dal '+esc(displayMonth(model.approvedStart))+' a '+(last?esc(displayMonth(last.month)):'—')+(last&&last.month===model.current?' · mese corrente parziale':'')+'. Scostamento = Consuntivo − Piano; '+(controlUi.boardDirection==='EXPENSE'?'positivo significa maggiori uscite':'positivo significa maggiori entrate')+'.</p>'+
-   '<p><strong>Piano cumulato: '+eur(last?.plan)+' · Consuntivo cumulato: '+eur(last?.actual)+' · Scostamento: '+humanDelta(delta)+'</strong></p>'+
+   '<p><strong>Piano cumulato: '+eur(last?.plan)+' · Consuntivo cumulato: '+eur(last?.actual)+' · Scostamento: '+humanDelta(delta)+' · Anno precedente: '+eur(last?.prior)+'</strong></p>'+
    '<h4>Scostamenti mensili per L2</h4><div class="bf-control-visual bf-control-visual-short"><canvas data-bf-category-graph="monthly" role="img" aria-label="Scostamenti mensili per categoria L2"></canvas></div>'+
    '<h4>Piano e Consuntivo cumulati</h4><div class="bf-control-visual bf-control-visual-short"><canvas data-bf-category-graph="cumulative" role="img" aria-label="Piano e consuntivo cumulati per categoria"></canvas></div>'+
    '<p class="bf-control-notice">'+esc(advice)+'</p><p class="bf-control-muted">Le barre sopra e sotto zero mostrano la compensazione tra L2 e mesi; le curve mostrano lo scostamento che resta nel cumulato. La valutazione usa solo mesi chiusi e la sensibilità degli avvisi: è un invito alla verifica, non un aggiornamento automatico. Il consuntivo del mese aperto è parziale; i mesi futuri non sono inclusi.</p></section>';
@@ -1223,14 +1236,279 @@ function planLiquidityEstimate(model,balances,today){
  const start=round(balances.reduce((sum,b)=>sum+Number(b.calculated_balance),0));
  return {start,income:round(income),expense:round(expense),end:round(start+income-expense)};
 }
+
+const balanceCurrency=new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"});
+const balanceEur=value=>value===null||value===undefined?"—":balanceCurrency.format(value);
+function parseControlBalance(value){
+ const raw=String(value).trim().replace(/^−/,"-");
+ let canonical;
+ if(/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw))canonical=raw.replace(/\./g,"").replace(",",".");
+ else if(/^[+-]?\d+\.\d{1,2}$/.test(raw))canonical=raw;
+ else return null;
+ const n=Number(canonical);
+ return Number.isFinite(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER/100?n:null;
+}
+function controlLiquiditySummary(model,meta){
+ const balances=meta?.balances||[];
+ const result=planLiquidityEstimate(model,balances,meta?.balanceToday);
+ const reference=Number.isFinite(meta?.balanceOpening)&&model.planTotal!==null?round(meta.balanceOpening+model.planTotal):null;
+ const gap=reference!==null&&result.end!==undefined?round(result.end-reference):null;
+ const start=balances.length&&balances.every(b=>b.calculated_balance!==null&&b.calculated_balance!==undefined&&Number.isFinite(Number(b.calculated_balance)))?
+  round(balances.reduce((sum,b)=>sum+Number(b.calculated_balance),0)):null;
+ return '<div class="bf-v8-liquidity-grid"><div><small>Saldo riconciliato al '+esc(meta?.balanceToday||"—")+'</small><strong>'+balanceEur(start)+'</strong></div>'+
+  '<div><small>Stima a '+esc(displayMonth(model.approvedEnd))+'</small><strong>'+balanceEur(result.end)+'</strong></div>'+
+  '<div><small>Riferimento fine Piano</small><strong>'+balanceEur(reference)+'</strong><small>'+(gap===null?"Saldo di apertura e Piano":balanceEur(gap)+' vs riferimento')+'</small></div></div>'+
+  (result.reason||meta?.balanceError?'<p class="bf-control-muted">'+esc(meta?.balanceError||result.reason)+'</p>':"");
+}
+function controlBalanceDetails(row){
+ const recorded=row.balance===null||row.balance===undefined?"Saldo iniziale da registrare":"Registrato: "+balanceEur(row.balance)+" · "+(row.snapshot_date||"—");
+ return '<span>'+esc(recorded)+'</span><strong>Saldo ricostruito '+balanceEur(row.calculated_balance)+'</strong>';
+}
 function renderPlanLiquidity(model,meta){
- const balances=Array.isArray(meta?.balances)?meta.balances:[],today=String(meta?.balanceToday||"");
- const result=planLiquidityEstimate(model,balances,today);
- const fields=balances.map(b=>'<div class="balance-row"><div><strong>'+esc(b.bank||"Conto")+' · '+esc(b.account||"")+'</strong><div class="bf-control-muted">Saldo inserito al '+esc(b.snapshot_date||"non inserito")+' · Ricostruito: '+eur(b.calculated_balance)+'</div></div><input type="number" step="0.01" class="input balance-input" data-control-balance-input="'+esc(b.account_id)+'" value="'+(b.balance===null||b.balance===undefined?"":esc(b.balance))+'" aria-label="Saldo '+esc(b.bank||"conto")+'" placeholder="Saldo €"><button type="button" class="btn compact" data-control-balance-save="'+esc(b.account_id)+'">Salva saldo</button></div>').join("");
- return '<section class="bf-panel"><div class="bf-control-section-head"><h3>Liquidità prevista a fine Piano</h3></div><p class="bf-control-muted">L’ultimo saldo inserito di ogni conto viene aggiornato con i movimenti successivi importati; verifica gli estratti conto e aggiorna i saldi quando necessario.</p>'+
-  (fields||'<p class="bf-control-notice">Nessun conto disponibile.</p>')+'<p data-control-balance-message aria-live="polite"></p>'+
-  (result.reason?'<p class="bf-control-notice">'+esc(result.reason)+'</p>':'<div class="bf-category-compare"><div><small>Saldo ricostruito oggi</small><strong>'+money(result.start)+'</strong></div><div><small>Entrate Piano ancora previste</small><strong>'+money(result.income)+'</strong></div><div><small>Uscite Piano ancora previste</small><strong>'+money(result.expense)+'</strong></div><div><small>Stima al '+esc(displayMonth(model.approvedEnd))+'</small><strong>'+money(result.end)+'</strong></div></div>')+
-  '<p class="bf-control-muted">Stima indicativa basata sul Piano economico: per ogni categoria nel mese in corso usa il Piano meno il consuntivo registrato, con minimo zero; per i mesi successivi usa il Piano approvato. Non aggiunge automaticamente prestiti, investimenti patrimoniali o altri flussi finanziari esclusi dal Piano. Trasferimenti tra i conti non modificano il totale. Il saldo ricostruito dipende dalla completezza dei movimenti importati; i movimenti nella data del saldo inserito si presumono già inclusi. Un accredito o addebito mancante altera la stima.</p></section>';
+ const balances=meta?.balances||[],today=meta?.balanceToday||"";
+ const forms=balances.map(b=>'<form class="bf-v8-balance-form" data-control-balance-form="'+esc(b.account_id)+'"><h4>'+esc([b.bank,b.account].filter(Boolean).join(" · ")||"Conto")+'</h4>'+
+  '<div class="bf-v8-balance-info" data-control-balance-info="'+esc(b.account_id)+'">'+controlBalanceDetails(b)+'</div><div class="bf-v8-balance-fields">'+
+  '<label>Saldo rilevato (€)<input name="amount" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" required></label>'+
+  '<label>Data rilevazione<input name="observedOn" class="input" type="date" max="'+esc(today)+'" value="'+esc(today)+'" required></label>'+
+  '<button type="submit" class="btn">Salva saldo</button></div><p data-control-balance-message role="status" aria-live="polite"></p></form>').join("");
+ return '<section class="bf-panel bf-v8-liquidity"><div class="bf-control-section-head"><h3>Liquidità dei conti</h3>'+
+  '<button type="button" class="btn ghost compact" data-bf-v8-accounts>Dettaglio e saldi ↗</button></div><div data-bf-v8-liquidity-values>'+controlLiquiditySummary(model,meta)+'</div>'+
+  '<dialog class="bf-v8-drawer" data-bf-v8-drawer aria-labelledby="bf-v8-drawer-title"><header><div><small>Liquidità · '+esc(today)+'</small><h3 id="bf-v8-drawer-title">Saldi dei conti</h3></div>'+
+  '<button type="button" class="btn ghost compact" data-bf-v8-close aria-label="Chiudi dettaglio saldi">×</button></header>'+
+  '<div class="bf-v8-drawer-body"><p>Inserisci il saldo contabilizzato a fine giornata per ciascun conto.</p>'+
+  (forms||'<p class="bf-control-muted">Nessun conto disponibile nel perimetro del Piano.</p>')+
+  '<p class="bf-control-muted">Il saldo a oggi usa la rilevazione più recente e i movimenti importati dalla giornata successiva. La stima usa i flussi residui del Piano economico. Il riferimento di fine Piano somma saldo di apertura e avanzo approvato.</p>'+
+  '<div data-bf-v8-liquidity-values>'+controlLiquiditySummary(model,meta)+'</div></div></dialog></section>';
+}
+function updateControlBalances(meta){
+ if(!currentControlMeta||!currentControlModel||!currentControlHost)return;
+ Object.assign(currentControlMeta,meta);
+ for(const target of currentControlHost.querySelectorAll("[data-bf-v8-liquidity-values]")){
+  target.innerHTML=controlLiquiditySummary(currentControlModel,currentControlMeta);
+ }
+ const byAccount=new Map((meta.balances||[]).map(b=>[String(b.account_id),b]));
+ for(const target of currentControlHost.querySelectorAll("[data-control-balance-info]")){
+  const balance=byAccount.get(target.dataset.controlBalanceInfo);
+  if(balance)target.innerHTML=controlBalanceDetails(balance);
+ }
+}
+
+const cockpitPreference={scope:"TODAY",metric:"NET",theme:""};
+try{const theme=root.localStorage?.getItem("bf-control-theme");if(theme==="day"||theme==="night")cockpitPreference.theme=theme}catch{}
+const cockpitTheme=()=>cockpitPreference.theme||(root.matchMedia?.("(prefers-color-scheme: dark)").matches?"night":"day");
+const cockpitLimits={eur:25,pct:.10};
+function cockpitTone(actual,plan,metric){
+ if(actual===null||plan===null)return "neutral";
+ const delta=round((actual-plan)*(metric==="EXPENSE"?-1:1));
+ const threshold=Math.max(cockpitLimits.eur,Math.abs(plan)*cockpitLimits.pct);
+ return delta>=threshold?"good":delta<=-threshold?"bad":"watch";
+}
+const cockpitIcons={good:"✓",bad:"!",watch:"≈",neutral:"–"};
+function cockpitBadge(actual,plan,metric){
+ const tone=cockpitTone(actual,plan,metric);
+ const labels=metric==="EXPENSE"?{good:"Spese sotto Piano",bad:"Spese sopra Piano"}:{good:"Sopra Piano",bad:"Sotto Piano"};
+ const label=labels[tone]||(tone==="watch"?(actual===plan?"In linea":"Entro tolleranza"):"Confronto non disponibile");
+ return '<span class="bf-v8-badge '+tone+'"><b aria-hidden="true">'+cockpitIcons[tone]+'</b> '+label+'</span>'+
+  (tone==="neutral"?"":'<small class="bf-v8-delta">'+humanDelta(round(actual-plan))+' vs Piano</small>');
+}
+function cockpitDates(model,month,scope=cockpitPreference.scope){
+ const dates=model.months.filter(m=>m>=model.approvedStart&&m<=model.approvedEnd);
+ if(scope==="MONTH")return dates.includes(month)?[month]:[];
+ return dates.filter(m=>scope==="CLOSED"?m<model.current:m<=model.current);
+}
+function cockpitMetric(model,month,metric){
+ const rows=model.rows.filter(r=>metric==="NET"||r.direction===metric);
+ const cells=rows.map(r=>({row:r,cell:r.months[month]}));
+ const total=key=>round(cells.reduce((sum,{row,cell})=>sum+(metric==="NET"&&row.direction==="EXPENSE"?-1:1)*num(cell?.[key]),0));
+ return {month,
+  actual:month<=model.current?total("actual"):null,
+  plan:cells.every(({cell})=>cell?.plan!==null&&cell?.plan!==undefined)?total("plan"):null,
+  forecast:month<model.current?null:cells.every(({cell})=>cell?.forecastKnown)?total("forecast"):null};
+}
+function cockpitHeadline(model,month){
+ const dates=cockpitDates(model,month),closed=dates.filter(m=>m<model.current);
+ const partial=dates.includes(model.current);
+ const period=dates.length?(dates.length===1?displayMonth(dates[0]):displayMonth(dates[0])+" – "+displayMonth(dates.at(-1))):"Nessun mese";
+ const cards=[["NET","Avanzo economico","↗"],["FORECAST","Avanzo a fine Forecast","→"],["INCOME","Entrate","↓"],["EXPENSE","Uscite","↑"]];
+ return '<div class="bf-v8-kpis">'+cards.map(([metric,title,icon])=>{
+  const future=metric==="FORECAST",basis=future?"NET":metric;
+  const list=(future?model.months:dates).map(m=>cockpitMetric(model,m,basis));
+  const combine=(items,key)=>items.length&&items.every(x=>x[key]!==null)?round(items.reduce((n,x)=>n+x[key],0)):null;
+  const actual=future?combine(list.map(x=>({value:x.month<model.current?x.actual:x.forecast})),"value"):combine(list,"actual");
+  const plan=combine(list,"plan");
+  const closedList=future?[]:closed.map(m=>cockpitMetric(model,m,basis));
+  const closedActual=combine(closedList,"actual"),closedPlan=combine(closedList,"plan");
+  const alternate=partial&&!future&&closedActual!==null&&closedPlan!==null;
+  const comparePlan=partial&&!future?closedPlan:plan;
+  const compareActual=partial&&!future?closedActual:actual;
+  const reference=future?'Previsione a '+displayMonth(model.approvedEnd)+' · Avanzo Piano approvato '+eur(plan):
+   period+(partial?' · parziale':' · Piano '+eur(plan));
+  return '<article class="bf-v8-kpi '+(future?"forecast":metric==="NET"?"hero":"")+'"><span class="bf-v8-kpi-label"><b aria-hidden="true">'+icon+'</b> '+title+(metric==="NET"?infoButton("outcome"):future?infoButton("deviation"):"")+'</span><strong>'+eur(actual)+'</strong><p>'+esc(reference)+'</p><div class="bf-v8-status">'+
+   (alternate?'<small>Confronto sui mesi chiusi · Piano '+eur(closedPlan)+'</small>':"")+
+   (partial&&!future&&!alternate?'<span class="bf-v8-badge neutral">Mese aperto · confronto a fine mese</span>':cockpitBadge(compareActual,comparePlan,basis))+'</div></article>';
+ }).join("")+'</div>';
+}
+function cockpitControls(model,month){
+ const scope=[["TODAY","A oggi"],["CLOSED","Ultimo mese chiuso"],["MONTH","Singolo mese"]];
+ return '<div class="bf-v8-top-controls"><div class="bf-v8-segments" aria-label="Periodo di analisi">'+scope.map(([value,label])=>
+  '<button type="button" data-bf-v8-scope="'+value+'" aria-pressed="'+(value===cockpitPreference.scope)+'">'+label+'</button>').join("")+'</div>'+
+  (cockpitPreference.scope==="MONTH"?'<label>Mese <select data-bf-v8-month>'+model.months.map(m=>'<option value="'+m+'"'+(m===month?' selected':'')+'>'+esc(displayMonth(m))+(m===model.current?' · in corso':m>model.current?' · futuro':'')+'</option>').join("")+'</select></label>':"")+
+  '<div class="bf-v8-segments" aria-label="Tema del Controllo">'+[["day","☀ Giorno"],["night","☾ Notte"]].map(([value,label])=>
+   '<button type="button" data-bf-v8-theme="'+value+'" aria-pressed="'+(cockpitTheme()===value)+'">'+label+'</button>').join("")+'</div></div>';
+}
+function cockpitRanking(model,month){
+ const dates=cockpitDates(model,month).filter(m=>m<model.current);
+ const deltas=dates.length?model.rows.filter(r=>r.direction==="EXPENSE").flatMap(row=>{
+  const items=dates.map(m=>row.months[m]);
+  if(items.some(c=>c?.plan===null||c?.plan===undefined))return [];
+  return [{row,delta:round(items.reduce((sum,c)=>sum+c.actual-c.plan,0))}];
+ }):[];
+ const rank=(better)=>deltas.filter(x=>better?x.delta<0:x.delta>0).sort((a,b)=>better?a.delta-b.delta:b.delta-a.delta).slice(0,5);
+ const list=(better)=>'<div><h4 class="bf-v8-badge '+(better?"good":"bad")+'">'+(better?"✓ Migliori 5":"! Peggiori 5")+'</h4>'+
+  (rank(better).map(({row,delta})=>'<button type="button" class="bf-v8-rank" data-bf-v8-rank="'+esc(row.id)+'"><span>'+esc(row.name)+'</span><strong>'+humanDelta(delta)+'</strong></button>').join("")||'<p class="bf-control-muted">Nessuna voce</p>')+'</div>';
+ const label=dates.length?"Categorie L2 · fino a "+displayMonth(dates.at(-1)):"Il confronto richiede un mese chiuso";
+ return '<section class="bf-panel bf-v8-ranking"><h3>Scostamenti di spesa</h3><p class="bf-control-muted">'+esc(label)+'</p><div class="bf-v8-ranking-grid">'+list(false)+list(true)+'</div><button type="button" class="btn ghost compact" data-bf-v8-board>Apri tabellone categorie ↓</button></section>';
+}
+function cockpitOverview(model,month){
+ const cards=model.months.map(m=>{
+  const {actual,plan,forecast}=cockpitMetric(model,m,"NET");
+  const tone=m<model.current?cockpitTone(actual,plan,"NET"):"neutral";
+  const detail=m<model.current&&plan!==null?humanDelta(round(actual-plan)):m===model.current?"Parziale":"Stima";
+  return '<button type="button" class="bf-v8-month '+tone+'" data-bf-v8-tile="'+m+'" aria-pressed="'+(m===month&&cockpitPreference.scope==="MONTH")+'"><span>'+esc(displayMonth(m))+' <b aria-hidden="true">'+cockpitIcons[tone]+'</b></span><strong>'+eur(m>model.current?forecast:actual)+'</strong><small>'+detail+'</small></button>';
+ }).join("");
+ const choices=(attr,values,current)=>'<div class="bf-v8-segments">'+values.map(([value,label])=>'<button type="button" '+attr+'="'+value+'" aria-pressed="'+(value===current)+'">'+label+'</button>').join("")+'</div>';
+ return '<div class="bf-v8-overview"><section class="bf-panel bf-v8-chart-panel"><div class="bf-control-section-head"><h3>Andamento dei KPI</h3><div class="bf-control-buttons">'+
+  choices("data-bf-v8-metric",[["NET","Avanzo"],["INCOME","Entrate"],["EXPENSE","Uscite"]],cockpitPreference.metric)+
+  choices("data-bf-control-chart-scope",[["MONTH","Mensile"],["CUMULATIVE","Cumulato"]],controlUi.chartScope)+'</div></div>'+
+  '<div class="bf-v8-chart"><canvas data-bf-v8-chart role="img" aria-label="Andamento di Consuntivo, Piano e Forecast"></canvas></div><div class="bf-control-muted">Avanzo mensile rispetto al Piano · ✓ favorevole · ≈ in tolleranza · ! sfavorevole</div><div class="bf-v8-months">'+cards+'</div>'+
+  '<p class="bf-control-muted">Il mese aperto mostra il consuntivo parziale e il Piano dell’intero mese. Lo scostamento è evidenziato sui mesi chiusi. Semaforo da ±10%, con scarto minimo di 25 €.</p></section>'+
+  cockpitRanking(model,month)+'</div>';
+}
+
+let cockpitChart=null;
+function drawCockpitChart(host,model){
+ if(cockpitChart){cockpitChart.destroy();cockpitChart=null}
+ const canvas=host?.querySelector?.("[data-bf-v8-chart]"),Ctor=root.Chart;
+ if(!canvas?.getContext||!Ctor)return;
+ const metric=cockpitPreference.metric,night=cockpitTheme()==="night";
+ const cumulative=controlUi.chartScope==="CUMULATIVE";
+ const data=model.months.map(m=>cockpitMetric(model,m,metric));
+ const actual=data.map(x=>x.actual),plan=data.map(x=>x.plan);
+ const forecast=data.map(x=>x.month<model.current?x.actual:x.forecast);
+ const acc=list=>{let total=0,missing=false;return list.map(n=>{if(n===null)missing=true;if(missing)return null;total=round(total+n);return total})};
+ const cumulActual=acc(actual),cumulPlan=acc(plan),cumulForecast=acc(forecast);
+ const ink=night?"#dceaff":"#28445d",planned=night?"#a8b7cc":"#667994",future=night?"#a9b9ff":"#5063bf";
+ const note=night?"#c3d0e6":"#52637b",grid=night?"#344761":"#e0e7f2";
+ const fills=night?{bad:"#974b62",watch:"#886b31",good:"#397a65",neutral:"#435778"}:
+  {bad:"#ee9da9",watch:"#f3d37e",good:"#9bd3bb",neutral:"#bac8d8"};
+ const legend=[["Consuntivo",ink],["Piano",planned],["Forecast",future]];
+ const line=(i,values,dash=[])=>({type:"line",label:legend[i][0],data:values,borderColor:legend[i][1],backgroundColor:legend[i][1],borderDash:dash,pointRadius:2,spanGaps:false});
+ const forecastStart=data.findIndex(x=>x.month>=model.current);
+ const forecastCumulative=cumulForecast.map((n,i)=>forecastStart<0||i<forecastStart-1?null:n);
+ const monthlyForecast=data.map(x=>x.forecast);
+ const bar=(label,values,color)=>({type:"bar",label,data:values,backgroundColor:color,grouped:false,maxBarThickness:26});
+ const compare=data.map((x,i)=>x.month<model.current&&x.actual!==null&&x.plan!==null?[plan[i],actual[i]]:null);
+ const statusColors=data.map(x=>fills[cockpitTone(x.actual,x.plan,metric)]);
+ const monthly=[
+  {...bar("Scostamento",compare,statusColors),order:0},
+  {...line(1,plan,[3,3]),showLine:false,pointStyle:"line",pointRadius:10,pointBorderWidth:2,order:1},
+  {...bar("Consuntivo",actual,ink),maxBarThickness:18,order:3},
+  {...bar("Forecast",monthlyForecast,future),maxBarThickness:10,order:2}
+ ];
+ const band={id:"bf-cockpit-gap",beforeDatasetsDraw(chart){
+  if(!cumulative)return;
+  const scale=chart.scales.y,positions=chart.getDatasetMeta(0).data,ctx=chart.ctx;
+  if(!scale||!positions)return;
+  const interpolate=(a,b,t)=>a+(b-a)*t;
+  for(let i=1;i<data.length&&data[i].month<model.current;i++){
+   const a0=cumulActual[i-1],a1=cumulActual[i],p0=cumulPlan[i-1],p1=cumulPlan[i];
+   if([a0,a1,p0,p1].some(v=>v===null)||!positions[i-1]||!positions[i])continue;
+   const d0=a0-p0,d1=a1-p1,r=cockpitLimits.pct,m=cockpitLimits.eur;
+   const boundaries=[[d0,d1],[d0-m,d1-m],[d0+m,d1+m],[d0-r*p0,d1-r*p1],[d0+r*p0,d1+r*p1]];
+   const cuts=[0,...new Set(boundaries.map(([a,b])=>-a/(b-a)).filter(t=>t>0&&t<1)),1].sort((a,b)=>a-b);
+   for(let j=1;j<cuts.length;j++){
+    const start=cuts[j-1],end=cuts[j],mid=(start+end)/2;
+    const x=t=>interpolate(positions[i-1].x,positions[i].x,t);
+    const y=(a,b,t)=>scale.getPixelForValue(interpolate(a,b,t));
+    ctx.beginPath();ctx.moveTo(x(start),y(a0,a1,start));ctx.lineTo(x(end),y(a0,a1,end));
+    ctx.lineTo(x(end),y(p0,p1,end));ctx.lineTo(x(start),y(p0,p1,start));ctx.closePath();
+    ctx.fillStyle=fills[cockpitTone(interpolate(a0,a1,mid),interpolate(p0,p1,mid),metric)];ctx.fill();
+   }
+  }
+ }};
+ cockpitChart=new Ctor(canvas.getContext("2d"),{type:cumulative?"line":"bar",plugins:[band],
+  data:{labels:data.map(x=>displayMonth(x.month)),datasets:cumulative?
+   [line(0,cumulActual),line(1,cumulPlan,[3,3]),line(2,forecastCumulative,[6,4])]:monthly},
+  options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+   plugins:{legend:{position:"bottom",labels:{color:note,usePointStyle:true,filter:item=>item.text!=="Scostamento"}},
+    tooltip:{filter:item=>item.dataset.label!=="Scostamento",callbacks:{label:item=>{
+     const partial=item.dataset.label==="Consuntivo"&&data[item.dataIndex]?.month===model.current;
+     return item.dataset.label+(partial?" (parziale)":"")+": "+eur(item.parsed.y);
+    }}}},
+   scales:{x:{grid:{display:false},ticks:{color:note,maxRotation:0}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:note,callback:v=>eur(v)}}}
+  }
+ });
+}
+function cockpitTrend(model){
+ const closed=model.months.filter(m=>m<model.current);
+ let baselines=0;
+ const signals=model.rows.filter(r=>r.direction==="EXPENSE").flatMap(row=>{
+  const points=closed.map(month=>{
+   const cell=row.months[month];
+   return cell?.savedForecast===null||cell?.savedForecast===undefined?null:{
+    month,expected:cell.savedForecast,actual:cell.actual,gap:round(cell.actual-cell.savedForecast)
+   };
+  });
+  if(points.filter(Boolean).length>=3)baselines++;
+  const scan=(size,minimum,hits)=>{
+   const items=points.slice(-size);
+   if(items.length<size||items.some(x=>x===null))return null;
+   const delta=round(items.reduce((sum,x)=>sum+x.gap,0)),sign=Math.sign(delta);
+   const target=round(items.reduce((sum,x)=>sum+x.expected,0));
+   return Math.abs(delta)>=Math.max(minimum,Math.abs(target)*.10)&&items.filter(x=>Math.sign(x.gap)===sign&&Math.abs(x.gap)>=Math.max(25,Math.abs(x.expected)*.12)).length>=hits?
+    {items,delta,target}:null;
+  };
+  const lastThree=points.slice(-3);
+  const detected=scan(3,100,3)||scan(6,150,4);
+  const weak=lastThree.length===3&&lastThree.every(x=>x&&x.gap!==0&&Math.sign(x.gap)===Math.sign(lastThree[0]?.gap))?
+   round(lastThree.reduce((sum,x)=>sum+x.gap,0)):0;
+  if(!detected&&Math.abs(weak)<25)return [];
+  const evidence=detected||{items:lastThree,delta:weak};
+  const programmed=/PROGRAM|PLANNED|EXCEPTION/i.test(row.temporality);
+  const nature=String(row.nature).toUpperCase();
+  const classification=evidence.delta<0?"cushion":!detected||programmed?"monitor":
+   ["D","DISCRETIONARY"].includes(nature)?"act":["N","NECESSARY"].includes(nature)?"check":"monitor";
+  const months=model.months.filter(m=>m>model.current);
+  const active=model.months.filter(m=>m>=model.current);
+  const known=model.months.every(m=>row.months[m].approvalForecast!==null);
+  const historical=closed.reduce((n,m)=>n+row.months[m].actual,0),open=row.months[model.current];
+  const remainingOpen=open?.forecastKnown?Math.max(0,round(open.forecast-open.actual)):null;
+  const targetTotal=known?round(model.months.reduce((sum,m)=>sum+row.months[m].approvalForecast,0)):null;
+  const amount=targetTotal!==null&&remainingOpen!==null&&months.length&&active.length?
+   round(targetTotal-historical-open.actual-remainingOpen):null;
+  return [{row,...evidence,classification,amount,months:months.length}];
+ });
+ return {closed:closed.length,baselines,signals};
+}
+function renderCockpitTrend(model){
+ const {closed,baselines,signals}=cockpitTrend(model);
+ const groups=[["act","! Intervenire sulle discrezionali"],["check","≈ Approfondire le necessarie"],["cushion","✓ Margine potenziale"],["monitor","Da monitorare"]];
+ const explain=closed<3?"Servono almeno tre mesi chiusi.":!baselines?"Manca una stima salvata prima dei mesi da valutare.":!signals.length?"Nessun andamento persistente nelle categorie confrontabili.":"";
+ return '<section class="bf-panel bf-v8-signals"><h3>Segnali di tendenza</h3><p class="bf-control-muted">Confronto con la stima disponibile al momento dell’approvazione, per i soli mesi iniziati dopo il salvataggio.</p>'+
+ (explain?'<p class="bf-control-muted">'+esc(explain)+'</p>':groups.map(([kind,title])=>{
+  const rows=signals.filter(x=>x.classification===kind).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const color={act:"bad",check:"watch",cushion:"good",monitor:"neutral"}[kind];
+  if(!rows.length)return "";
+  return '<h4 class="bf-v8-badge '+color+'">'+title+'</h4>'+rows.map(s=>{
+   const action=kind==="cushion"?"Verifica se il margine è disponibile o deriva da spese rinviate.":
+    kind==="monitor"?"Verifica il calendario degli impegni e l’aggiornamento degli import.":"Verifica i costi e gli impegni prima di aggiornare la previsione.";
+   const budget=(kind==="act"||kind==="check")&&s.amount!==null?
+    (s.amount<0?'<p>La stima di riferimento è già superata di '+money(Math.abs(s.amount))+' dopo il residuo del mese aperto.</p>':
+     '<p><strong>'+money(Math.floor(s.amount/s.months))+'/mese</strong> per rientrare nella stima, nei '+s.months+' mesi ancora da iniziare, considerando il residuo stimato del mese aperto.</p>'):"";
+   return '<details><summary><strong>'+esc(s.row.l1Name+" / "+s.row.name)+'</strong> · '+humanDelta(s.delta)+'</summary><p>'+
+    s.items.map(x=>esc(displayMonth(x.month))+" "+humanDelta(x.gap)).join(" · ")+'</p><p>'+action+'</p>'+budget+'</details>';
+  }).join("");
+ }).join(""))+'</section>';
 }
 function renderExtended(host,model){
  if(!host||!model||model.error){if(host)host.innerHTML='<p class="bf-control-notice">'+esc(model?.error||"Dati assenti")+'</p>';return}
@@ -1251,27 +1529,8 @@ function renderExtended(host,model){
  const monthlyResidue=closed?"—":sm.missing?"Parziale "+money(sm.planExpense-sm.actualExpense):money(sm.planExpense-sm.actualExpense);
 
 
- const cutoff=model.current>model.approvedEnd?model.approvedEnd:model.current;
- const cumulativeTotals=direction=>{
-  const rows=model.rows.filter(r=>r.direction===direction),metrics=rows.map(r=>controlRowCumulative(r,cutoff,model));
-  const plan=metrics.every(x=>x.plan!==null)?round(metrics.reduce((n,x)=>n+x.plan,0)):null;
-  const actual=metrics.every(x=>x.actual!==null)?round(metrics.reduce((n,x)=>n+x.actual,0)):null;
-  const all=rows.flatMap(r=>model.months.map(m=>r.months[m].plan));
-  const periodPlan=all.every(x=>x!==null)?round(all.reduce((n,x)=>n+x,0)):null;
-  return {plan,actual,ratio:controlRatio(actual,periodPlan),remaining:plan!==null&&actual!==null?round(plan-actual):null,periodPlan};
- };
- const incomeTotals=cumulativeTotals("INCOME"),expenseTotals=cumulativeTotals("EXPENSE");
- const startDay=Date.parse(model.approvedStart+"T00:00:00Z"),endDay=Date.parse(addMonth(model.approvedEnd,1)+"T00:00:00Z"),todayDay=Date.parse((currentControlMeta?.balanceToday||model.current)+"T00:00:00Z");
- const elapsedPlan=Math.max(0,Math.min(100,Math.round((todayDay-startDay)/(endDay-startDay)*100)));
  const elapsed=controlMonthProgress(sm.month,model.freshness?.as_of_date);
- const planPanel='<section class="bf-v828-card bf-v828-year">'+
-  '<div class="bf-kpi-caption"><span>Avanzo Piano approvato · '+("periodo approvato")+'</span>'+infoButton("outcome")+'</div>'+
-  '<strong>'+eur(model.planTotal)+'</strong>'+
-  '<p>Riferimento fisso · approvato V'+esc(model.revision)+'</p>'+
-  '<div class="bf-v828-updated"><span>Avanzo aggiornato</span><b>—</b><small>Non calcolato: proiezione a finire da validare</small></div></section>';
- const hero='<div class="bf-v828-hero">'+planPanel+
-  controlProgressCard("Entrate","incomeprogress",incomeTotals,cutoff,elapsedPlan)+
-  controlProgressCard("Uscite","expenseprogress",expenseTotals,cutoff,elapsedPlan)+'</div>';
+ const hero=cockpitHeadline(model,sm.month);
  const progressText=sm.month===model.current?"Mese in corso":sm.month<model.current?"Mese chiuso":"Mese futuro";
  const freshness='<section class="bf-v828-freshness"><div><b>'+progressText+' · '+elapsed+'% trascorso</b>'+
   '<span>Confronta questa percentuale con l’avanzamento del Piano: non indica da sola se sei sopra o sotto budget.</span></div>'+
@@ -1279,10 +1538,10 @@ function renderExtended(host,model){
  const targetQuality=partial?'<p class="bf-control-notice"><strong>Attenzione:</strong> alcuni obiettivi mensili non risultano approvati. I valori mancanti restano non confrontabili.</p>':'';
  const stageNotice='<p class="bf-control-notice"><strong>Controllo operativo:</strong> il confronto del singolo mese è informativo, non un warning. I segnali cumulati iniziano dopo almeno tre mesi chiusi dal primo mese del Piano. Nel mese aperto il Consuntivo è parziale e il sotto Piano non equivale a risparmio definitivo.</p>';
  const top='<div class="bf-control-header"><div><h2>Controllo · '+esc(label)+'</h2>'+
-  '<p>Piano approvato V'+esc(model.revision)+' · Consuntivi importati · Nessun Forecast revisionato</p></div>'+
+  '<p>Piano approvato V'+esc(model.revision)+' · Consuntivi importati · Forecast tecnico</p></div>'+
   '<button class="btn compact ghost" data-bf-control-reload>↻ Aggiorna dati</button></div>'+
   '<div class="bf-control-controls">'+select+buttons+'</div>'+
-  stageNotice+hero+freshness+targetQuality+(controlUi.tab==="SUMMARY"?renderPlanLiquidity(model,currentControlMeta):"");
+  (controlUi.tab==="SUMMARY"?cockpitControls(model,sm.month)+hero+freshness+targetQuality+cockpitOverview(model,sm.month)+renderPlanLiquidity(model,currentControlMeta):stageNotice+targetQuality);
  const tiles=model.series.map(m=>controlTimelineMetric(model,m.month));
  const signed=n=>n===null?"—":(n>0?"+":"")+money(n);
  const monthMenu='<div class="bf-months-block">'+sectionHeading("Piano e Consuntivo · mese per mese","months")+
@@ -1304,16 +1563,8 @@ function renderExtended(host,model){
   }).join('')+'</div></div>';
  let panel='';
  if(controlUi.tab==="SUMMARY"){
-  panel=renderNatureProgress(model,sm.month)+renderControlBoard(model,sm.month)+renderBoardCategoryGraphs(model,sm.month)+
-   renderCumulativeSignals(model)+
-   monthMenu+
-   '<section class="bf-panel bf-chart-panel"><div class="bf-control-section-head">'+sectionHeading("Saldi Piano e Consuntivo","trend")+
-   '<div class="bf-control-buttons"><button type="button" data-bf-control-chart-scope="MONTH" class="btn compact '+(controlUi.chartScope==="MONTH"?"":"ghost")+'">Mensile</button>'+
-   '<button type="button" data-bf-control-chart-scope="CUMULATIVE" class="btn compact '+(controlUi.chartScope==="CUMULATIVE"?"":"ghost")+'">Cumulato</button></div></div>'+
-   '<div class="bf-control-visual"><canvas data-bf-control-chart="overview" role="img" aria-label="Confronto mensile e cumulato Piano e Consuntivo"></canvas></div>'+
-   '<p class="bf-control-muted">Mensile: barre Piano e punti Consuntivo, verdi se positivi e rossi se negativi; le linee mostrano i rispettivi cumulati dal primo mese approvato. Il Consuntivo del mese in corso è parziale; i mesi futuri non hanno Consuntivo. Saldi economici, non liquidità bancaria.</p></section>'+
-   renderExpenseTracking(model,sm.month)+
-   technicalDetails(model);
+  panel=renderCockpitTrend(model)+renderNatureProgress(model,sm.month)+renderControlBoard(model,sm.month)+renderBoardCategoryGraphs(model,sm.month)+
+   renderCumulativeSignals(model)+renderExpenseTracking(model,sm.month)+technicalDetails(model);
  }else if(controlUi.tab==="CATEGORIES"){
   const table='<div class="bf-control-overflow"><table class="bf-control-table bf-control-detail"><thead><tr><th>Categoria L1 / L2</th><th>Budget Piano</th><th>Consuntivo registrato</th><th>Residuo</th><th>Stato target</th></tr></thead><tbody>'+
    tableMonth(model,sm.month)+'</tbody></table></div>';
@@ -1339,7 +1590,9 @@ function renderExtended(host,model){
    '<p class="bf-control-muted">* Cumulato dei saldi del Piano, a partire convenzionalmente da zero: non è la giacenza dei conti. ** Per il mese corrente sono mostrati solo i movimenti registrati, senza proiezioni automatiche.</p></section>';
 
  }
+ if(host.dataset)host.dataset.bfV8Theme=cockpitTheme();
  host.innerHTML=top+(controlUi.tab==="SUMMARY"?panel:monthMenu+panel);
+ drawCockpitChart(host,model);
  drawControlChart(host,model);
  drawExpenseCharts(host,model);
  drawBoardCategoryGraphs(host,model,sm.month);
@@ -1370,6 +1623,37 @@ function renderTracking(host,approved,live,meta){
 }
 function handleControlClick(e){
  if(!currentControlHost)return false;
+ const target=e.target;
+ const theme=target?.closest?.("button[data-bf-v8-theme]");
+ const scope=target?.closest?.("[data-bf-v8-scope]");
+ const metric=target?.closest?.("[data-bf-v8-metric]");
+ const tile=target?.closest?.("[data-bf-v8-tile]");
+ const rank=target?.closest?.("[data-bf-v8-rank]");
+ const drawer=currentControlHost.querySelector?.("[data-bf-v8-drawer]");
+ if(target?.closest?.("[data-bf-v8-accounts]")&&drawer?.showModal){if(!drawer.open)drawer.showModal();return true}
+ if(target?.closest?.("[data-bf-v8-close]")&&drawer?.close){drawer.close();return true}
+ if(target?.closest?.("[data-bf-v8-board]")){
+  currentControlHost.querySelector?.(".bf-v829-board")?.scrollIntoView?.({behavior:"smooth",block:"start"});return true;
+ }
+ if(theme||scope||metric||tile||rank){
+  const button=theme||scope||metric||tile||rank;
+  const attribute=theme?"data-bf-v8-theme":scope?"data-bf-v8-scope":metric?"data-bf-v8-metric":tile?"data-bf-v8-tile":"data-bf-v8-rank";
+  const value=button.getAttribute(attribute);
+  if(theme){
+   cockpitPreference.theme=value;
+   try{root.localStorage?.setItem("bf-control-theme",value)}catch{}
+  }else if(scope)cockpitPreference.scope=value;
+  else if(metric)cockpitPreference.metric=value;
+  else if(tile){cockpitPreference.scope="MONTH";controlUi.month=value;boardMovementSeq++;boardMovements=null;}
+  else {
+   const row=currentControlModel.rows.find(r=>r.id===value);
+   if(row){controlUi.boardDirection=row.direction;controlUi.categoryGraphL1=row.l1Id+"|"+row.l1Name;controlUi.categoryGraphL2=row.id;}
+  }
+  renderTracking(currentControlHost,currentControlRecord,currentControlLive,currentControlMeta);
+  if(rank)currentControlHost.querySelector?.("[data-bf-category-graph-l2]")?.scrollIntoView?.({behavior:"smooth",block:"center"});
+  else Array.from(currentControlHost.querySelectorAll?.("["+attribute+"]")||[]).find(el=>el.getAttribute(attribute)===value)?.focus?.({preventScroll:true});
+  return true;
+ }
  const closeMovements=e.target?.closest?.("[data-bf-control-close-movements]");
  if(closeMovements){boardMovementSeq++;boardMovements=null;renderTracking(currentControlHost,currentControlRecord,currentControlLive,currentControlMeta);return true}
  const movementButton=e.target?.closest?.("[data-bf-control-board-movements]");
@@ -1465,6 +1749,8 @@ function handleControlClick(e){
 }
 
 function handleControlChange(e){
+ const month=e.target?.closest?.("[data-bf-v8-month]");
+ if(month&&currentControlHost){controlUi.month=month.value;boardMovementSeq++;boardMovements=null;renderTracking(currentControlHost,currentControlRecord,currentControlLive,currentControlMeta);currentControlHost.querySelector?.("[data-bf-v8-month]")?.focus?.({preventScroll:true});return true;}
  const graphL1=e.target?.closest?.("[data-bf-category-graph-l1]"),graphL2=e.target?.closest?.("[data-bf-category-graph-l2]");
  if((graphL1||graphL2)&&currentControlHost){
   if(graphL1){controlUi.categoryGraphL1=graphL1.value;controlUi.categoryGraphL2=""}else controlUi.categoryGraphL2=graphL2.value;
@@ -1486,7 +1772,7 @@ function handleControlKey(e){
  currentControlHost.querySelector?.('[data-bf-control-help="'+id+'"]')?.focus?.();
  return true;
 }
-const api={annualTotal,monthTotals,categoryRows,fromContinuous,compare,render,buildControl,controlMode,controlHistoricalReference,buildModeTracking,renderModeTracking,renderTracking,handleControlClick,handleControlKey,handleControlChange,controlBoardMetric,controlBoardStatistics,controlTimelineMetric,controlExpenseTimelineMetric,drawExpenseCharts,controlCumulativeSignals,controlMovementRange,categoryGraphData,planLiquidityEstimate};
+const api={annualTotal,monthTotals,categoryRows,fromContinuous,compare,render,buildControl,controlMode,controlHistoricalReference,buildModeTracking,renderModeTracking,renderTracking,handleControlClick,handleControlKey,handleControlChange,controlBoardMetric,controlBoardStatistics,controlTimelineMetric,controlExpenseTimelineMetric,drawExpenseCharts,controlCumulativeSignals,controlMovementRange,categoryGraphData,planLiquidityEstimate,parseControlBalance,updateControlBalances,cockpitMetric,cockpitDates,cockpitTrend,cockpitTone};
 root.BudgetFamilyMonthlyControl=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

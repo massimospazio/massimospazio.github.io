@@ -9,14 +9,14 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.3.50-20261109"></script>
+<script src="../shared/app-config.js?v=74.4.0-20261209"></script>
 <link rel="stylesheet" href="../shared/perspectives.css?v=74.3.37-20261028">
 <script src="../shared/perspectives.js?v=74.3.37-20261028"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/approved-plan.css?v=74.3.37-20261028">
-<link rel="stylesheet" href="../shared/monthly-control.css?v=74.3.37-20261028">
+<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.0-20261209">
 <link rel="stylesheet" href="../shared/scenario-strategy.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/scenario-uncertainty.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/baseline-uncertainty.css?v=74.3.37-20261028">
@@ -3033,8 +3033,8 @@ body{font-size:16px;line-height:1.5}
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.3.50-20261109"></script>
-<script src="../shared/monthly-control.js?v=74.3.37-20261028"></script>
+<script src="../shared/single-plan-board.js?v=74.4.0-20261209"></script>
+<script src="../shared/monthly-control.js?v=74.4.0-20261209"></script>
 <script>
 const sb=window.appSupabase;
 if(typeof Chart!=="undefined"){
@@ -9453,7 +9453,44 @@ async function loadPlanningBoard(force){
   }catch(e){msg($("planningBoardStatus"),e.message||"Errore caricamento tabellone",true);if($("planningSimulatorStatus"))msg($("planningSimulatorStatus"),e.message||"Errore caricamento simulatore",true)}
   finally{planningBoardLoading=false}
 }
-let budgetControlLoading=false;
+
+function controlTodayISO(){
+ return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+async function loadControlBalances(today=controlTodayISO()){
+ const base=report?.balances||[];
+ try{
+  const result=await rpc("dashboard_control_current_balances_v1",{p_date:today});
+  const rebuilt=new Map((result?.accounts||[]).map(row=>[String(row.account_id),row]));
+  if(!Array.isArray(result?.accounts)||rebuilt.size!==base.length||base.some(row=>!rebuilt.has(String(row.account_id))))throw new Error("Perimetro dei conti incompleto.");
+  const balances=base.map(row=>{
+   const live=rebuilt.get(String(row.account_id));
+   row.balance=live.snapshot_balance;
+   row.snapshot_date=live.snapshot_date;
+   return {...row,calculated_balance:live.balance};
+  });
+  return {balanceToday:today,balances,balanceError:null};
+ }catch(error){
+  return {balanceToday:today,balances:base.map(row=>({...row,calculated_balance:null})),
+   balanceError:"Ricostruzione dei saldi temporaneamente non disponibile. Riprova con Aggiorna dati."};
+ }
+}
+
+async function loadControlOpeningBalance(approved,today){
+ const months=Object.values(approved?.month_targets||{}).flatMap(row=>Object.keys(row||{})).filter(m=>/^\d{4}-\d{2}-01$/.test(m)).sort();
+ if(!months.length||months[0]>today)return null;
+ const first=new Date(months[0]+"T00:00:00Z");
+ first.setUTCDate(first.getUTCDate()-1);
+ try{
+  const result=await rpc("dashboard_control_current_balances_v1",{p_date:first.toISOString().slice(0,10)});
+  const accounts=result?.accounts||[];
+  const byId=new Map(accounts.map(row=>[String(row.account_id),row.balance]));
+  const ids=(report?.balances||[]).map(row=>String(row.account_id));
+  if(!ids.length||byId.size!==ids.length||ids.some(id=>byId.get(id)===null||byId.get(id)===undefined||!Number.isFinite(Number(byId.get(id)))))return null;
+  return ids.reduce((sum,id)=>sum+Number(byId.get(id)),0);
+ }catch{return null}
+}
+let budgetControlLoading=false,budgetControlApproved=null;
 async function showBudgetControlView(){
  if(!bfPlanningAvailable()){showStandardReportingView();bfUnscopedPlanNotice();return}
  scenarioVisible=false;planningBoardVisible=false;planningSimulatorVisible=false;
@@ -9475,6 +9512,7 @@ async function showBudgetControlView(){
   if(!year)throw new Error("Proiezione senza anno valido");
   const saved=await rpc("dashboard_family_continuous_plan_v1",{p_action:"READ",p_months:{},p_notes:{},p_note:null});
   const approved=saved?.plan;
+  budgetControlApproved=approved;
   if(!approved?.revision){
    host.innerHTML='<div class="bf-control-header"><div><h2>Controllo · inizio del percorso</h2><p>Non è stato ancora approvato un Piano continuo per '+year+'.</p></div></div>'+
     '<p class="bf-control-notice">Per il tracking serve un riferimento fissato in una data precisa. Puoi approvare la Baseline attuale anche senza modificare i target, includendo il mese corrente. Non saranno riscritti i mesi già trascorsi.</p>'+
@@ -9489,10 +9527,9 @@ async function showBudgetControlView(){
   }catch(err){meta.reliability=null}
   try{meta.freshness=await rpc("dashboard_control_data_freshness_v1");}
   catch(err){meta.freshness=null}
-  meta.balanceToday=localDateISO();
-  try{const result=await rpc("dashboard_control_current_balances_v1",{p_date:meta.balanceToday});const rebuilt=new Map((result?.accounts||[]).map(x=>[String(x.account_id),x]));
-   meta.balances=(report?.balances||[]).map(b=>({...b,calculated_balance:rebuilt.size===(report?.balances||[]).length?(rebuilt.get(String(b.account_id))?.balance??null):null}));
-  }catch(err){meta.balances=(report?.balances||[]).map(b=>({...b,calculated_balance:null}));}
+  const today=controlTodayISO();
+  const [liquidity,opening]=await Promise.all([loadControlBalances(today),loadControlOpeningBalance(approved,today)]);
+  Object.assign(meta,liquidity,{balanceOpening:opening});
   window.BudgetFamilyMonthlyControl?.renderTracking(host,approved,live,meta);
  }catch(error){
   host.innerHTML='<p class="bf-control-notice"><strong>Impossibile completare il controllo:</strong> '+esc(String(error?.message||error))+'</p>'+
@@ -9673,18 +9710,39 @@ $("budgetControlView")?.addEventListener("change",function(e){
 $("budgetControlView")?.addEventListener("keydown",function(e){
  if(window.BudgetFamilyMonthlyControl?.handleControlKey?.(e)){e.preventDefault();return}
 });
-$("budgetControlView")?.addEventListener("click",async function(e){
- const saveBalance=e.target.closest("[data-control-balance-save]");
- if(saveBalance){
-  const id=saveBalance.dataset.controlBalanceSave,host=$("budgetControlView"),input=Array.from(host.querySelectorAll("[data-control-balance-input]")).find(x=>x.dataset.controlBalanceInput===id),message=host.querySelector("[data-control-balance-message]");
-  if(!input||!input.value.trim()||!Number.isFinite(Number(input.value))){if(message)message.textContent="Inserisci un saldo valido.";return}
-  setBusy(saveBalance,true,"Salvo");
-  try{const date=localDateISO();await rpc("dashboard_reporting_set_balance_v2",{p_account_id:id,p_balance:Number(input.value),p_snapshot_date:date});
-   const row=(report?.balances||[]).find(x=>String(x.account_id)===id);if(row){row.balance=Number(input.value);row.snapshot_date=date}
-   renderBalances();await showBudgetControlView();
-  }catch(err){if(message)message.textContent=err.message||"Errore nel salvataggio del saldo.";setBusy(saveBalance,false)}
+
+$("budgetControlView")?.addEventListener("submit",async function(e){
+ const form=e.target.closest("[data-control-balance-form]");
+ if(!form)return;
+ e.preventDefault();
+ const api=window.BudgetFamilyMonthlyControl;
+ const button=form.querySelector('button[type="submit"]'),message=form.querySelector("[data-control-balance-message]");
+ if(button.disabled||!bfPlanningAvailable())return;
+ const balance=api.parseControlBalance(form.elements.amount.value),date=form.elements.observedOn.value;
+ const today=controlTodayISO(),id=form.dataset.controlBalanceForm;
+ if(balance===null||!date||date>today){
+  message.textContent=balance===null?"Inserisci un saldo valido, per esempio 8.500,25.":"Inserisci una data di rilevazione valida.";
+  (balance===null?form.elements.amount:form.elements.observedOn).focus();
   return;
  }
+ // Prevent concurrent writes from this drawer and refresh from the authoritative account snapshots.
+ const buttons=Array.from($("budgetControlView").querySelectorAll('[data-control-balance-form] button[type="submit"]'));
+ for(const item of buttons)item.disabled=true;
+ message.textContent="Salvataggio in corso…";
+ try{
+  await rpc("dashboard_reporting_set_balance_v2",{p_account_id:id,p_balance:balance,p_snapshot_date:date});
+  const [meta,opening]=await Promise.all([loadControlBalances(today),loadControlOpeningBalance(budgetControlApproved,today)]);
+  api.updateControlBalances({...meta,balanceOpening:opening});
+  if(!meta.balanceError)renderBalances();
+  const latest=meta.balances.find(row=>String(row.account_id)===id);
+  message.textContent=meta.balanceError?"Saldo salvato. Ricostruzione temporaneamente non disponibile.":
+   latest?.snapshot_date>date?"Saldo salvato. Per la liquidità a oggi si usa la rilevazione più recente.":"Saldo salvato. Liquidità aggiornata.";
+ }catch(err){
+  message.textContent=err.message||"Errore nel salvataggio del saldo.";
+ }finally{for(const item of buttons)item.disabled=false}
+});
+
+$("budgetControlView")?.addEventListener("click",function(e){
  if(window.BudgetFamilyMonthlyControl?.handleControlClick?.(e))return;
  if(e.target.closest("[data-bf-control-plan]")){planningBoardHorizon="CALENDAR";showPlanningBoardView("PLAN");return}
  if(e.target.closest("[data-bf-control-reload]"))void showBudgetControlView();
