@@ -58,8 +58,7 @@ table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-he
 .kpis{grid-template-columns:1.04fr 1.14fr .88fr .88fr}
 .kpi{padding:16px 16px 15px}.kpi .money{font-size:35px}
 .projection-kpi{background:#edf1ff;border-color:#cdd7f6}.projection-kpi .kpi-label{color:#2c419f}.projection-kpi .money{color:#243b9e}
-.overview .legend i.plan{border-color:#728198;border-top-style:dotted}
-.overview .legend i.projection{border-color:#4059bf;border-top-style:dashed}
+.overview .legend i.plan{border-color:#728198;border-top-style:dashed}
 .month-strip{grid-template-columns:repeat(12,minmax(46px,1fr))}
 .month-tile.projection{background:#e8edfe;color:#2d43ac;border-color:#dee6ff}
 .plan-signals{margin-top:14px;scroll-margin-top:12px}
@@ -101,9 +100,8 @@ table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-he
 </style>
 
 <style>
-.overview .legend i:first-child{border-top-color:#23485f}
+.overview .legend span:first-child i{border-top-color:#23485f}
 .overview .legend i.plan{border-top-color:#61718c}
-.overview .legend i.projection{border-top-color:#4059bf}
 #drivers.rankings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start;margin-top:12px}
 .ranking h3{margin:0 0 5px;padding:4px 5px;border-radius:6px;color:#933345;background:#fcebf0;font-size:11px}
 .ranking.is-better h3{color:#0a6550;background:#e4f6ed}
@@ -171,7 +169,6 @@ html[data-theme=night] .rag-legend .rag-watch{background:#e5b35d}
 html[data-theme=night] .rag-legend .rag-bad{background:#f08da0}
 html[data-theme=night] .overview .legend span:first-child i{border-top-color:#cfe2fc}
 html[data-theme=night] .overview .legend i.plan{border-top-color:#a6b4cb}
-html[data-theme=night] .overview .legend i.projection{border-top-color:#9cafff}
 html[data-theme=night] .focus-panel .legend i.plan{border-top-color:#a6baff}
 html[data-theme=night] :is(.signal-evidence,.focus-panel,.focus-kpis div,.drawer-head,.close){background:var(--surface-raised)}
 html[data-theme=night] .drawer-meta p{color:var(--muted)}
@@ -259,7 +256,7 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 </style>
 </head>
 <body>
-<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.4</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
+<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.5</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
 <div class="frame" id="load-state" aria-live="polite"><p class="preamble" id="load-message">Carico Controllo…</p><button class="link" id="open-plan" type="button" hidden>Apri Piano e approvazione →</button></div>
 <main class="frame" id="dashboard" hidden>
 <section class="heading" aria-label="Piano e perimetro"><div><h1>Controllo</h1><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
@@ -271,7 +268,7 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
  <div class="open-month-metrics" id="open-month-metrics"></div>
 </section>
 <div class="analysis overview">
-<section class="card section-card"><div class="chart-head"><div><h2>Andamento dei KPI</h2><p class="sub" id="overview-caption"></p></div><div class="chart-tools"><div class="segments compact" role="group" aria-label="Indicatore del grafico"><button type="button" data-metric="net">Avanzo</button><button type="button" data-metric="income">Entrate</button><button type="button" data-metric="expense">Uscite</button></div><div class="segments compact" role="group" aria-label="Aggregazione del grafico KPI"><button type="button" data-chart="monthly">Mensile</button><button type="button" data-chart="cumulative">Cumulato</button></div></div></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="projection"></i>Proiezione su Piano</span></div><canvas class="chart" id="chart" role="img"></canvas><div class="strip-heading"><strong>Avanzo mensile vs Piano</strong><div class="rag-legend" aria-label="Legenda del semaforo"><span><i class="status-mark rag-good" aria-hidden="true">✓</i>Meglio</span><span><i class="status-mark rag-watch" aria-hidden="true">≈</i>In tolleranza</span><span><i class="status-mark rag-bad" aria-hidden="true">!</i>Peggio</span></div></div>
+<section class="card section-card"><div class="chart-head"><div><h2>Andamento dei KPI</h2><p class="sub" id="overview-caption"></p></div><div class="chart-tools"><div class="segments compact" role="group" aria-label="Indicatore del grafico"><button type="button" data-metric="net">Avanzo</button><button type="button" data-metric="income">Entrate</button><button type="button" data-metric="expense">Uscite</button></div><div class="segments compact" role="group" aria-label="Aggregazione del grafico KPI"><button type="button" data-chart="monthly">Mensile</button><button type="button" data-chart="cumulative">Cumulato</button></div></div></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="historic"></i>Anno precedente</span></div><canvas class="chart" id="chart" role="img"></canvas><div class="strip-heading"><strong>Avanzo mensile vs Piano</strong><div class="rag-legend" aria-label="Legenda del semaforo"><span><i class="status-mark rag-good" aria-hidden="true">✓</i>Meglio</span><span><i class="status-mark rag-watch" aria-hidden="true">≈</i>In tolleranza</span><span><i class="status-mark rag-bad" aria-hidden="true">!</i>Peggio</span></div></div>
 <div class="month-strip" id="month-strip" aria-label="Avanzo mensile. Seleziona un mese con consuntivo per aprire il dettaglio."></div><p class="chart-foot" id="chart-foot"></p><p class="chart-foot">Semaforo da ±10%, con scarto minimo di 25 €. Con Piano sotto 100 € in valore assoluto, lo scarto è mostrato in euro.</p></section>
 <section class="card section-card"><h2>Scostamenti di spesa</h2><p class="sub" id="driver-caption"></p><div class="rankings" id="drivers"></div><button class="link" id="open-table">Apri tabellone categorie <span aria-hidden="true">↓</span></button><div class="insight" id="insight"></div><button type="button" class="link" id="go-signals">Vedi segnali di tendenza ↓</button></section>
 </div>
@@ -331,7 +328,8 @@ const nextMonth=iso=>{const d=utcDate(iso);d.setUTCMonth(d.getUTCMonth()+1);retu
 const monthDays=(year,number)=>new Date(Date.UTC(year,number,0)).getUTCDate();
 const controlState={view:'today',month:0,metric:'net',chart:params.get('grafico')==='cumulato'?'cumulative':'monthly',flow:'expense',level:'L1',parent:'all',category:'',sort:'gapPlan',order:-1};
 const selected=()=>controlState.view==='month'?[controlState.month]:(ranges[controlState.view]||[]);
-const chartRange=()=>controlState.view==='closed'?ranges.closed:displayedMonths;
+const categoryDetailRange=()=>controlState.view==='closed'?ranges.closed:displayedMonths;
+const chartActual=values=>controlState.view==='closed'?values.map((value,i)=>months[i].open?null:value):values;
 const comparable=indices=>indices.filter(i=>!months[i].open&&!months[i].future);
 const dateRange=(indices,offset=0)=>{
  if(!indices.length)return '—';
@@ -379,7 +377,7 @@ function loadData(payload){
    plan:months.map(m=>safeNumber(row.months[m.iso]?.plan)),
    prior:months.map(m=>{
     const prior=(m.year-1)+m.iso.slice(4);
-    return m.future||m.open||!historicMonths.has(prior)?null:safeNumber(row.actualByMonth[prior]??0);
+    return historicMonths.has(prior)?safeNumber(row.actualByMonth[prior]??0):null;
    })
   }});
  }
@@ -387,9 +385,8 @@ function loadData(payload){
  allLeaves=Object.values(categories).flatMap(rows=>rows.flatMap(group=>group.items));
  const byFlow=Object.fromEntries(Object.entries(categories).map(([flow,rows])=>[flow,groupsToSeries(rows.flatMap(g=>g.items))]));
  overview={...byFlow,net:Object.fromEntries(keys.map(key=>[key,months.map((_,i)=>difference(byFlow.income[key][i],byFlow.expense[key][i]))]))};
- for(const metric of Object.keys(overview))overview[metric].projection=projection[metric];
  endPlan=sum(overview.net.plan,displayedMonths);
- endProjection=sum(overview.net.projection,displayedMonths);
+ endProjection=sum(projection.net,displayedMonths);
  alerts=trend.signals.flatMap(item=>{
   const row=allLeaves.find(r=>r.id===item.row.id);if(!row)return [];
   const window=item.items.map(e=>({i:months.findIndex(m=>m.iso===e.month),actual:e.actual,prior:e.expected,gap:e.gap,material:Math.abs(e.gap)>=Math.max(25,Math.abs(e.expected)*.12)})).filter(e=>e.i>=0);
@@ -464,7 +461,8 @@ function groupRow(group){
 }
 const singleOpenMonth=()=>controlState.view==='month'&&months[controlState.month]?.open;
 const addTotals=(row,dates,includeOpenMonth=false)=>{
- const actual=sum(row.values.actual,dates),plan=sum(row.values.plan,dates),prior=sum(row.values.prior,dates);
+ const actual=sum(row.values.actual,dates),plan=sum(row.values.plan,dates);
+ const prior=dates.every(i=>!months[i].open&&!months[i].future)?sum(row.values.prior,dates):null;
  return {...row,actual,plan,prior,gapPlan:(includeOpenMonth||dates.every(i=>!months[i].open))?difference(actual,plan):null,gapPrior:difference(actual,prior)};
 };
 function categoryRows(){
@@ -506,23 +504,23 @@ function renderCategory(){
  $('table-period').textContent=dateRange(dates)+(singleOpenMonth()?' · consuntivo parziale vs Piano dell’intero mese':partialRange()?' · cumulato con mese in corso · scostamenti dopo chiusura':' · confronto con '+dateRange(dates,-1));
  $('focus-title').textContent=active.name;
  $('focus-caption').textContent=level+' · '+(level==='L2'?active.group.name+' · ':'')+'Andamento mensile';
- $('category-chart-foot').textContent=partialRange()?'¹ Consuntivo del mese aperto. Il confronto con l’anno precedente è disponibile sui mesi chiusi.':'';
+ $('category-chart-foot').textContent=chartHistoryCaption();
  $('focus-kpis').innerHTML=[
   ['Consuntivo',active.actual],['Piano',active.plan],['Anno precedente',active.prior]
  ].map(([label,value])=>'<div><span>'+label+'</span><b>'+money(value)+'</b></div>').join('');
  $('to-l2').hidden=level!=='L1';
  $('to-moves').hidden=level!=='L2'||!dates.some(i=>!months[i].future);
  const expense=flow==='expense';
- $('month-detail-body').innerHTML=chartRange().map(i=>{
+ $('month-detail-body').innerHTML=categoryDetailRange().map(i=>{
   const d=months[i],a=active.values.actual[i],p=active.values.plan[i],y=active.values.prior[i];
-  const planGap=d.open&&!singleOpenMonth()?null:difference(a,p),priorGap=difference(a,y);
+  const planGap=d.open&&!singleOpenMonth()?null:difference(a,p),priorGap=d.open?null:difference(a,y);
   return '<tr><td>'+d.short+' '+d.year+(d.open?' · parziale':'')+'</td><td>'+money(a)+'</td><td>'+money(p)+'</td><td class="'+(d.open?(expense&&planGap>0?'em-down':''):textTone(planGap,expense))+'">'+money(planGap,true)+'</td><td>'+money(y)+'</td><td class="'+textTone(priorGap,expense)+'">'+money(priorGap,true)+'</td></tr>';
  }).join('');
 }
 const fallbackThemes={
  day:{
   axes:{grid:'#e0e6f2',zero:'#bcc8df',text:'#526079',selectedText:'#3046af',selected:'#e7ebfa',projected:'#edf1fd',open:'#f0f3fb',point:'#fff',reference:'#e5e9ff'},
-  main:{actual:'#23485f',plan:'#61718c',projection:'#4059bf',bar:'#a8b8c8',futureBar:'#a8b7ea'},
+  main:{actual:'#23485f',plan:'#61718c',bar:'#a8b8c8',futureBar:'#a8b7ea'},
   category:{actual:'#087b71',plan:'#596bce',prior:'#8b51a4'},
   gap:{
    'rag-good':{bar:'#258566',fill:'#a6dcbe',edge:'#14664e'},
@@ -533,7 +531,7 @@ const fallbackThemes={
  },
  night:{
   axes:{grid:'#33445f',zero:'#647896',text:'#b8c5da',selectedText:'#bfcaff',selected:'#293c5b',projected:'#212f4b',open:'#25354d',point:'#202e45',reference:'#3d527b'},
-  main:{actual:'#cfe2fc',plan:'#a6b4cb',projection:'#9cafff',bar:'#637c98',futureBar:'#657bb7'},
+  main:{actual:'#cfe2fc',plan:'#a6b4cb',bar:'#637c98',futureBar:'#657bb7'},
   category:{actual:'#73d8bd',plan:'#a6baff',prior:'#dda8fa'},
   gap:{
    'rag-good':{bar:'#64c49e',fill:'#326955',edge:'#9be7ca'},
@@ -577,7 +575,12 @@ function axes(c,range,width,height,values){
  const y=(value)=>bottom-(value-low)/(high-low)*(bottom-top);
  c.font='10px Segoe UI, sans-serif';c.textBaseline='middle';
  const sel=controlState.view==='month'?range.indexOf(controlState.month):-1;
- const marker=sel>=0?sel:range.includes(last)?range.indexOf(last):-1;
+ const marker=sel>=0?sel:range.findIndex(i=>months[i].open);
+ const firstFuture=range.findIndex(i=>months[i].future);
+ if(firstFuture>=0){
+  c.fillStyle=colors.projected;
+  c.fillRect(left+gap*firstFuture,top,gap*(range.length-firstFuture),bottom-top);
+ }
  if(marker>=0){
   c.fillStyle=sel>=0?colors.selected:colors.open;
   c.fillRect(x(marker)-gap/2,top,gap,bottom-top);
@@ -594,57 +597,48 @@ function axes(c,range,width,height,values){
   c.fillStyle=j===sel?colors.selectedText:colors.text;
   c.fillText(months[i].short+(months[i].open?' ¹':''),x(j),bottom+13);
  });
- return {x,y,gap};
+ return {x,y};
 }
-function drawChart(canvas,series,shape){
+function drawCategoryChart(canvas,series){
  const palette=chartPalette();
  const rect=canvas.getBoundingClientRect(),width=rect.width,height=rect.height;
  if(width===0||height===0)return;
  const scale=window.devicePixelRatio||1;
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const context=canvas.getContext('2d');context.scale(scale,scale);
- const range=chartRange();
+ const range=displayedMonths;
  if(!range.length)return;
- const {x,y,gap}=axes(context,range,width,height,series.flatMap(({values})=>range.map(i=>values[i])));
- if(shape==='bars'){
-  const bw=Math.min(18,gap/3.5);
-  range.forEach((i,j)=>series.forEach(({key,values},k)=>{
-   const value=values[i], baseline=y(0), tip=y(value), top=Math.min(baseline,tip);
-   if(value===0)return;
-   const C=palette.category[key],coord=x(j)+(k===0?-bw-1:1);
-   context.beginPath();context.roundRect(coord,top,bw,Math.abs(baseline-tip),[3,3,2,2]);
-   context.fillStyle=key==='actual'?C:palette.axes.reference;context.fill();
-   if(key==='plan'){context.strokeStyle=C;context.lineWidth=1.2;context.setLineDash([3,3]);context.stroke();context.setLineDash([]);}
-  }));
- } else {
-  for(const {key,values} of [...series].reverse()){
-   const color=palette.category[key];
-   context.strokeStyle=color;context.lineWidth=key==='actual'?2.4:1.75;
-   context.setLineDash(key==='actual'?[]:key==='plan'?[5,4]:[2,4]);
-   context.beginPath();let fresh=true;range.forEach((i,j)=>{
-    if(!Number.isFinite(values[i])){fresh=true;return;}
-    if(fresh){context.moveTo(x(j),y(values[i]));fresh=false;}else context.lineTo(x(j),y(values[i]));
-   });
-   context.stroke();context.setLineDash([]);
-   range.forEach((i,j)=>{
-    if(!Number.isFinite(values[i]))return;
-    context.beginPath();context.arc(x(j),y(values[i]),key==='actual'?3:2.1,0,Math.PI*2);
-    context.fillStyle=key==='actual'?color:palette.axes.point;context.fill();
-    if(key!=='actual')context.stroke();
-   });
-  }
+ const {x,y}=axes(context,range,width,height,series.flatMap(({values})=>values).filter(Number.isFinite));
+ for(const {key,values} of [...series].reverse()){
+  const color=palette.category[key];
+  context.strokeStyle=color;context.lineWidth=key==='actual'?2.4:1.75;
+  context.setLineDash(key==='actual'?[]:key==='plan'?[5,4]:[2,4]);
+  context.beginPath();let fresh=true;range.forEach((i,j)=>{
+   if(!Number.isFinite(values[i])){fresh=true;return;}
+   if(fresh){context.moveTo(x(j),y(values[i]));fresh=false;}else context.lineTo(x(j),y(values[i]));
+  });
+  context.stroke();context.setLineDash([]);
+  range.forEach((i,j)=>{
+   if(!Number.isFinite(values[i]))return;
+   context.beginPath();context.arc(x(j),y(values[i]),key==='actual'?3:2.1,0,Math.PI*2);
+   context.fillStyle=key==='actual'?color:palette.axes.point;context.fill();
+   if(key!=='actual')context.stroke();
+  });
  }
- canvas.setAttribute('aria-label',series.map(({name,values})=>name+': '+range.map(i=>months[i].name+(months[i].open?' al 18':'')+' '+money(values[i])).join(', ')).join('. '));
+ canvas.setAttribute('aria-label','Andamento mensile '+focusedCategory.name+' · '+dateRange(range)+'. '+chartHistoryCaption());
 }
 function draw(){
  if(!ready)return;
  drawOverviewChart();
  if(!focusedCategory)return;
- const keysToSeries=(data,keys,transform)=>keys.map(([key,name])=>({key,name,values:transform(data[key])}));
- const identity=(values)=>values;
- const categorySeries=keysToSeries(focusedCategory.values,[['actual','Consuntivo'],['plan','Piano'],['prior','Anno precedente']],identity);
- drawChart($('category-chart'),categorySeries,'line');
+ const {actual,plan,prior}=focusedCategory.values;
+ drawCategoryChart($('category-chart'),[
+  {key:'actual',values:chartActual(actual)},
+  {key:'plan',values:plan},
+  {key:'prior',values:prior}
+ ]);
 }
+
 function render(){
  if(!ready)return;
  renderHeader();
@@ -916,12 +910,17 @@ function renderMonthStrip(){
 }
 
 
+function chartHistoryCaption(cumulative=false){
+ const open=months.some(month=>month.open);
+ const note=open?(controlState.view==='closed'?'¹ Mese in corso fuori dal consuntivo selezionato. ':'¹ Consuntivo del mese in corso parziale. '):'';
+ return note+'Anno precedente · '+dateRange(displayedMonths,-1)+(cumulative?' · cumulato dallo stesso mese iniziale.':'.');
+}
 function renderOverview(){
  const indicator=controlState.metric;
  const cumulative=controlState.chart==='cumulative';
  $('overview-caption').textContent=kpiTitles[indicator]+(cumulative?' da inizio Piano':' mese per mese')+' · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
  renderMonthStrip();
- $('chart-foot').textContent='¹ Mese aperto: la proiezione usa, per ogni voce, il maggiore tra importo approvato e totale già registrato. I mesi futuri seguono il Piano.';
+ $('chart-foot').textContent=chartHistoryCaption(cumulative);
  const dates=comparable(selected());
  $('driver-caption').textContent=dates.length?'Categorie L2 · '+dateRange(dates)+' · '+(partialRange()?'solo mesi chiusi vs Piano':'confronto con il Piano'):
   (singleOpenMonth()?'Per gli scostamenti del mese in corso, consulta il tabellone categorie.':'Nessun mese chiuso nel periodo selezionato.');
@@ -962,10 +961,11 @@ function drawOverviewChart(){
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
  const metric=controlState.metric, totals=overview[metric],cumulative=controlState.chart==='cumulative';
- const a=cumulative?prefix(totals.actual):totals.actual;
+ const actual=chartActual(totals.actual);
+ const a=cumulative?prefix(actual):actual;
  const p=cumulative?prefix(totals.plan):totals.plan;
- const projected=cumulative?prefix(totals.projection):totals.projection;
- const {low,high,step}=chartBounds([...p,...a,...projected].filter(Number.isFinite));
+ const prior=cumulative?prefix(totals.prior):totals.prior;
+ const {low,high,step}=chartBounds([...p,...a,...prior].filter(Number.isFinite));
  const left=width<410?49:53,right=width-5,top=10,bottom=height-22;
  const gap=(right-left)/months.length;
  const x=i=>left+gap*(i+.5);
@@ -985,13 +985,13 @@ function drawOverviewChart(){
   ctx.fillStyle=month.future||i===selectedMonth?axis.selectedText:axis.text;
   ctx.fillText(month.short+(month.open?' ¹':''),x(i),bottom+13);
  });
- const colors=palette.main;
+ const colors={...palette.main,prior:palette.category.prior};
  const line=(from,to,color,dash=[],size=1.5)=>{
   ctx.strokeStyle=color;ctx.lineWidth=size;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke();ctx.setLineDash([]);
  };
  const trace=(points,key)=>{
-  ctx.strokeStyle=colors[key];ctx.lineWidth=key==='plan'?1.5:2.3;
-  ctx.setLineDash(key==='plan'?[2,4]:key==='projection'?[6,4]:[]);
+  ctx.strokeStyle=colors[key];ctx.lineWidth=key==='actual'?2.3:1.75;
+  ctx.setLineDash(key==='plan'?[6,4]:key==='prior'?[2,4]:[]);
   ctx.beginPath();let fresh=true;
   for(const [px,v] of points){
    if(v===null){fresh=true;continue;}
@@ -1018,9 +1018,9 @@ function drawOverviewChart(){
     ctx.lineTo(r,y(lerp(p0,p1,end)));ctx.lineTo(l,y(lerp(p0,p1,start)));ctx.closePath();ctx.fillStyle=paint.fill;ctx.fill();
    });
   }
-  trace(p.map((v,i)=>[x(i),v]),'plan');trace(a.map((v,i)=>[ax(i),v]),'actual');
-  const start=months.findIndex(m=>m.open||m.future);
-  if(start>=0)trace(projected.map((v,i)=>[x(i),i<Math.max(0,start-1)?null:v]),'projection');
+  trace(prior.map((v,i)=>[x(i),v]),'prior');
+  trace(p.map((v,i)=>[x(i),v]),'plan');
+  trace(a.map((v,i)=>[ax(i),v]),'actual');
  }else{
   const w=Math.min(25,gap*.47);
   const bar=(start,end,center,width,color)=>{
@@ -1038,10 +1038,10 @@ function drawOverviewChart(){
     drawMark(value,paint.edge);
    }else bar(0,plan,center,w-4,colors.futureBar);
    drawMark(plan,colors.plan,[3,2]);
-   if(month.open&&projected[i]!==plan)drawMark(projected[i],colors.projection,[4,2],2);
   });
+  trace(prior.map((v,i)=>[x(i),v]),'prior');
  }
- canvas.setAttribute('aria-label',kpiTitles[metric]+' '+(cumulative?'cumulato':'mensile')+' · '+dateRange(displayedMonths)+'. Verde favorevole, giallo in tolleranza, rosso sfavorevole.');
+ canvas.setAttribute('aria-label',kpiTitles[metric]+' '+(cumulative?'cumulato':'mensile')+' · '+dateRange(displayedMonths)+'. Consuntivo e Piano. '+chartHistoryCaption(cumulative));
 }
 $('go-signals').addEventListener('click',()=>{
  $('signals-title').focus({preventScroll:true});
