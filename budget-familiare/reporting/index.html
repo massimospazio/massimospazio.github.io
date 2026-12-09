@@ -9,14 +9,14 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.4.2-20261209"></script>
+<script src="../shared/app-config.js?v=74.4.3-20261209"></script>
 <link rel="stylesheet" href="../shared/perspectives.css?v=74.3.37-20261028">
 <script src="../shared/perspectives.js?v=74.3.37-20261028"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/approved-plan.css?v=74.3.37-20261028">
-<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.2-20261209">
+<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.3-20261209">
 <link rel="stylesheet" href="../shared/scenario-strategy.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/scenario-uncertainty.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/baseline-uncertainty.css?v=74.3.37-20261028">
@@ -3058,8 +3058,8 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.4.2-20261209"></script>
-<script src="../shared/monthly-control.js?v=74.4.2-20261209"></script>
+<script src="../shared/single-plan-board.js?v=74.4.3-20261209"></script>
+<script src="../shared/monthly-control.js?v=74.4.3-20261209"></script>
 <script>
 const sb=window.appSupabase;
 if(typeof Chart!=="undefined"){
@@ -9597,7 +9597,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.2-20261209"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.3-20261209"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
