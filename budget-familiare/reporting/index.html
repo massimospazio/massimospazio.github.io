@@ -9,14 +9,14 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.4.0-20261209"></script>
+<script src="../shared/app-config.js?v=74.4.1-20261209"></script>
 <link rel="stylesheet" href="../shared/perspectives.css?v=74.3.37-20261028">
 <script src="../shared/perspectives.js?v=74.3.37-20261028"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/approved-plan.css?v=74.3.37-20261028">
-<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.0-20261209">
+<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.1-20261209">
 <link rel="stylesheet" href="../shared/scenario-strategy.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/scenario-uncertainty.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/baseline-uncertainty.css?v=74.3.37-20261028">
@@ -2327,7 +2327,8 @@ body{font-size:16px;line-height:1.5}
 }
 
 </style>
-<style>.historical-cash-lens{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.historical-cash-lens button{border:1px solid #94a3b8;border-radius:7px;padding:8px 12px;background:transparent;color:inherit;cursor:pointer}.historical-cash-lens button.active{background:#164e85;color:white;font-weight:700}</style></head>
+<style>.historical-cash-lens{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.historical-cash-lens button{border:1px solid #94a3b8;border-radius:7px;padding:8px 12px;background:transparent;color:inherit;cursor:pointer}.historical-cash-lens button.active{background:#164e85;color:white;font-weight:700}</style><style>.bf-control-v8-frame{position:fixed;inset:0;z-index:10000;width:100%;height:100dvh;border:0;background:#f4f6fb}body:has(#budgetControlView:not(.hidden) .bf-control-v8-frame){overflow:hidden}</style>
+</head>
 <body>
 <div class="wrap">
   <div id="loginView" class="login card">
@@ -3033,8 +3034,8 @@ body{font-size:16px;line-height:1.5}
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.4.0-20261209"></script>
-<script src="../shared/monthly-control.js?v=74.4.0-20261209"></script>
+<script src="../shared/single-plan-board.js?v=74.4.1-20261209"></script>
+<script src="../shared/monthly-control.js?v=74.4.1-20261209"></script>
 <script>
 const sb=window.appSupabase;
 if(typeof Chart!=="undefined"){
@@ -9490,52 +9491,91 @@ async function loadControlOpeningBalance(approved,today){
   return ids.reduce((sum,id)=>sum+Number(byId.get(id)),0);
  }catch{return null}
 }
-let budgetControlLoading=false,budgetControlApproved=null;
-async function showBudgetControlView(){
- if(!bfPlanningAvailable()){showStandardReportingView();bfUnscopedPlanNotice();return}
- scenarioVisible=false;planningBoardVisible=false;planningSimulatorVisible=false;
- hideMainProcessViews();hideProcessRoadmap();
- $("budgetControlView").classList.remove("hidden");
- syncReportingProcessNavigation("control");
- const url=new URL(window.location.href);url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");history.replaceState(null,"",url);
- if(budgetControlLoading)return;
- budgetControlLoading=true;
- const host=$("budgetControlView");
- host.innerHTML='<p class="bf-control-notice">Aggiorno consuntivi, previsioni e Piano approvato…</p>';
- try{
-  const [expense,income,meta]=await Promise.all([
+
+let budgetControlPayload=null,budgetControlRequest=null,budgetControlApproved=null;
+function controlFrameFinance(model,meta){
+ const list=meta.balances||[];
+ const balance=list.length&&list.every(row=>row.calculated_balance!==null&&row.calculated_balance!==undefined&&Number.isFinite(Number(row.calculated_balance)))?
+  Math.round(list.reduce((sum,row)=>sum+Number(row.calculated_balance),0)*100)/100:null;
+ const projection=window.BudgetFamilyMonthlyControl.planLiquidityEstimate(model,list,meta.balanceToday);
+ const reference=Number.isFinite(meta.balanceOpening)&&Number.isFinite(model.planTotal)?
+  Math.round((meta.balanceOpening+model.planTotal)*100)/100:null;
+ return {current:balance,estimate:projection.end??null,flow:projection.end===undefined?null:projection.income-projection.expense,
+  reference,difference:reference===null||projection.end===undefined?null:projection.end-reference,reason:projection.reason||null};
+}
+async function loadBudgetControlFrame(){
+ if(!bfPlanningAvailable())throw new Error("Il Piano è disponibile nel perimetro Massimo.");
+ if(budgetControlRequest)return budgetControlRequest;
+ budgetControlRequest=(async()=>{
+  const [expense,income,meta,saved]=await Promise.all([
    rpc("dashboard_reporting_analysis_projection_v1",{p_direction:"EXPENSE"}),
    rpc("dashboard_reporting_analysis_projection_v1",{p_direction:"INCOME"}),
-   rpc("dashboard_reporting_planning_meta_v1").catch(()=>({rows:[]}))
+   rpc("dashboard_reporting_planning_meta_v1").catch(()=>({rows:[]})),
+   rpc("dashboard_family_continuous_plan_v1",{p_action:"READ",p_months:{},p_notes:{},p_note:null})
   ]);
-  const live={expense,income},year=Number(String(expense?.current_year_start||"").slice(0,4));
-  if(!year)throw new Error("Proiezione senza anno valido");
-  const saved=await rpc("dashboard_family_continuous_plan_v1",{p_action:"READ",p_months:{},p_notes:{},p_note:null});
-  const approved=saved?.plan;
-  budgetControlApproved=approved;
-  if(!approved?.revision){
-   host.innerHTML='<div class="bf-control-header"><div><h2>Controllo · inizio del percorso</h2><p>Non è stato ancora approvato un Piano continuo per '+year+'.</p></div></div>'+
-    '<p class="bf-control-notice">Per il tracking serve un riferimento fissato in una data precisa. Puoi approvare la Baseline attuale anche senza modificare i target, includendo il mese corrente. Non saranno riscritti i mesi già trascorsi.</p>'+
-    '<button type="button" class="btn" data-bf-control-plan>Apri Piano e approvazione →</button>';
-   return;
-  }
-  // Affidabilità è distinta dal metodo della Baseline e non è presente nel planning meta.
-  // Errori di caricamento lasciano valori 'non disponibili', senza declassare a 'Incerta'.
-  try{
-   const reliability=await rpc("dashboard_reporting_list_baseline_reliability_v1");
-   if(reliability&&typeof reliability==="object"&&!Array.isArray(reliability))meta.reliability=reliability;
-  }catch(err){meta.reliability=null}
-  try{meta.freshness=await rpc("dashboard_control_data_freshness_v1");}
-  catch(err){meta.freshness=null}
+  budgetControlApproved=saved?.plan||null;
+  if(!budgetControlApproved?.revision){budgetControlPayload=null;return {needsPlan:true};}
   const today=controlTodayISO();
-  const [liquidity,opening]=await Promise.all([loadControlBalances(today),loadControlOpeningBalance(approved,today)]);
-  Object.assign(meta,liquidity,{balanceOpening:opening});
-  window.BudgetFamilyMonthlyControl?.renderTracking(host,approved,live,meta);
- }catch(error){
-  host.innerHTML='<p class="bf-control-notice"><strong>Impossibile completare il controllo:</strong> '+esc(String(error?.message||error))+'</p>'+
-   '<button type="button" class="btn ghost compact" data-bf-control-reload>Riprova</button>';
- }finally{budgetControlLoading=false}
+  const [liquidity,opening,freshness]=await Promise.all([
+   loadControlBalances(today),loadControlOpeningBalance(budgetControlApproved,today),
+   rpc("dashboard_control_data_freshness_v1").catch(()=>null)
+  ]);
+  Object.assign(meta,liquidity,{balanceOpening:opening,freshness});
+  const engine=window.BudgetFamilyMonthlyControl;
+  const model=engine.buildControl(budgetControlApproved,{expense,income},meta);
+  if(model.error)throw new Error(model.error);
+  budgetControlPayload={model,meta,trend:engine.cockpitTrend(model),scope:"Massimo",liquidity:controlFrameFinance(model,meta)};
+  return budgetControlPayload;
+ })();
+ try{return await budgetControlRequest}finally{budgetControlRequest=null;}
 }
+window.BudgetControlV8=Object.freeze({
+ load:loadBudgetControlFrame,
+ openPlan(){
+  planningBoardHorizon="CALENDAR";
+  showPlanningBoardView("PLAN");
+ },
+ async saveBalance(id,value,date){
+  if(!bfPlanningAvailable()||!budgetControlPayload)throw new Error("Controllo non disponibile.");
+  const {model,meta}=budgetControlPayload;
+  if(!(meta.balances||[]).some(row=>String(row.account_id)===String(id)))throw new Error("Conto fuori perimetro.");
+  const balance=window.BudgetFamilyMonthlyControl.parseControlBalance(value),today=controlTodayISO();
+  if(balance===null)throw new Error("Inserisci un saldo valido, per esempio 8.500,25.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today)throw new Error("Inserisci una data di rilevazione valida.");
+  await rpc("dashboard_reporting_set_balance_v2",{p_account_id:id,p_balance:balance,p_snapshot_date:date});
+  const [loaded,opening]=await Promise.all([loadControlBalances(today),loadControlOpeningBalance(budgetControlApproved,today)]);
+  Object.assign(meta,loaded,{balanceOpening:opening});
+  if(!meta.balanceError)renderBalances();
+  const latest=meta.balances.find(row=>String(row.account_id)===String(id));
+  budgetControlPayload.liquidity=controlFrameFinance(model,meta);
+  const message=meta.balanceError?"Saldo salvato. Ricostruzione temporaneamente non disponibile.":
+   latest?.snapshot_date>date?"Saldo salvato. Il riepilogo usa la rilevazione più recente.":"Saldo salvato. Liquidità aggiornata.";
+  return {meta,liquidity:budgetControlPayload.liquidity,message};
+ },
+ async movements({id,flow,start,end}){
+  if(!bfPlanningAvailable()||!budgetControlPayload)throw new Error("Controllo non disponibile.");
+  const {model}=budgetControlPayload;
+  const direction=flow==="expense"?"EXPENSE":flow==="income"?"INCOME":null;
+  if(!direction||!model.rows.some(r=>r.categoryId===id&&r.direction===direction)||!model.months.includes(start)||start>model.current||!/^\d{4}-\d{2}-01$/.test(end)||end<=start)throw new Error("Periodo o categoria fuori perimetro.");
+  const result=await rpc("dashboard_control_category_movements_v1",{p_category_ids:[id],p_direction:direction,p_start:start,p_end:end});
+  if(!Array.isArray(result?.rows))throw new Error("Movimenti non disponibili.");
+  return result;
+ }
+});
+function showBudgetControlView(){
+ if(!bfPlanningAvailable()){showStandardReportingView();bfUnscopedPlanNotice();return}
+ scenarioVisible=false;planningBoardVisible=false;planningSimulatorVisible=false;
+ const host=$("budgetControlView");
+ const entering=host.classList.contains("hidden");
+ hideMainProcessViews();hideProcessRoadmap();
+ host.classList.remove("hidden");
+ syncReportingProcessNavigation("control");
+ const url=new URL(window.location.href);
+ url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
+ history.replaceState(null,"",url);
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.1-20261209"></iframe>';
+}
+
 window.showBudgetControlView=showBudgetControlView;
 
 function showPlanningBoardView(context){
@@ -9704,49 +9744,6 @@ async function copyFirstMonth(kind,category,btn){
 $("reportingViewTab").onclick=function(){showStandardReportingView();renderAnalysis()};
 $("analysisOpenBaselineBoard")?.addEventListener("click",function(){showPlanningBoardView("BASELINE")});
 $("planningBoardBackToAnalysis")?.addEventListener("click",function(){showStandardReportingView();renderAnalysis()});
-$("budgetControlView")?.addEventListener("change",function(e){
- if(window.BudgetFamilyMonthlyControl?.handleControlChange?.(e))return;
-});
-$("budgetControlView")?.addEventListener("keydown",function(e){
- if(window.BudgetFamilyMonthlyControl?.handleControlKey?.(e)){e.preventDefault();return}
-});
-
-$("budgetControlView")?.addEventListener("submit",async function(e){
- const form=e.target.closest("[data-control-balance-form]");
- if(!form)return;
- e.preventDefault();
- const api=window.BudgetFamilyMonthlyControl;
- const button=form.querySelector('button[type="submit"]'),message=form.querySelector("[data-control-balance-message]");
- if(button.disabled||!bfPlanningAvailable())return;
- const balance=api.parseControlBalance(form.elements.amount.value),date=form.elements.observedOn.value;
- const today=controlTodayISO(),id=form.dataset.controlBalanceForm;
- if(balance===null||!date||date>today){
-  message.textContent=balance===null?"Inserisci un saldo valido, per esempio 8.500,25.":"Inserisci una data di rilevazione valida.";
-  (balance===null?form.elements.amount:form.elements.observedOn).focus();
-  return;
- }
- // Prevent concurrent writes from this drawer and refresh from the authoritative account snapshots.
- const buttons=Array.from($("budgetControlView").querySelectorAll('[data-control-balance-form] button[type="submit"]'));
- for(const item of buttons)item.disabled=true;
- message.textContent="Salvataggio in corso…";
- try{
-  await rpc("dashboard_reporting_set_balance_v2",{p_account_id:id,p_balance:balance,p_snapshot_date:date});
-  const [meta,opening]=await Promise.all([loadControlBalances(today),loadControlOpeningBalance(budgetControlApproved,today)]);
-  api.updateControlBalances({...meta,balanceOpening:opening});
-  if(!meta.balanceError)renderBalances();
-  const latest=meta.balances.find(row=>String(row.account_id)===id);
-  message.textContent=meta.balanceError?"Saldo salvato. Ricostruzione temporaneamente non disponibile.":
-   latest?.snapshot_date>date?"Saldo salvato. Per la liquidità a oggi si usa la rilevazione più recente.":"Saldo salvato. Liquidità aggiornata.";
- }catch(err){
-  message.textContent=err.message||"Errore nel salvataggio del saldo.";
- }finally{for(const item of buttons)item.disabled=false}
-});
-
-$("budgetControlView")?.addEventListener("click",function(e){
- if(window.BudgetFamilyMonthlyControl?.handleControlClick?.(e))return;
- if(e.target.closest("[data-bf-control-plan]")){planningBoardHorizon="CALENDAR";showPlanningBoardView("PLAN");return}
- if(e.target.closest("[data-bf-control-reload]"))void showBudgetControlView();
-});
 $("planningBoardTab").onclick=function(){showPlanningBoardView("PLAN")};
 $("planningSimulatorTab").onclick=function(){showPlanningSimulatorView()};
 $("scenarioViewTab").onclick=function(){showBalanceSubview("flow")};

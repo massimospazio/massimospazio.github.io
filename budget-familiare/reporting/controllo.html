@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+const themeKey='budget-familiare.controllo.tema';
+const themePreference=matchMedia('(prefers-color-scheme: dark)');
+let savedTheme;
+try{savedTheme=localStorage.getItem(themeKey);}catch{}
+const previewTheme=new URLSearchParams(location.search).get('tema');
+let chosenTheme=previewTheme==='giorno'?'day':previewTheme==='notte'?'night':savedTheme==='day'||savedTheme==='night'?savedTheme:null;
+const systemTheme=()=>themePreference.matches?'night':'day';
+document.documentElement.dataset.theme=chosenTheme||systemTheme();
+</script>
+<title>Controllo · Budget Familiare</title>
+<style>
+:root{color-scheme:light;--surface:#fff;--bg:#f4f6fb;--ink:#17243a;--muted:#526079;--line:#e1e6f0;--blue:#354cba;--indigo:#303d94;--pale:#eef1fd;--good:#087467;--good-bg:#e5f5ee;--bad:#9d402a;--bad-bg:#fff0e8;--graph:#087b71;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}button,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #7288ee;outline-offset:3px}h1,h2,h3,p{margin:0}strong{font-weight:690}button[hidden], [hidden]{display:none!important}.frame{max-width:1392px;margin:auto;padding:0 40px}.mast{background:#fff;border-bottom:1px solid var(--line)}.mast .frame{height:55px;display:flex;align-items:center;gap:12px}.brand{font-weight:720;letter-spacing:-.3px}.mark{width:24px;height:24px;border-radius:7px;background:#354cba;display:inline-flex;align-items:flex-end;justify-content:center;gap:2px;padding:5px}.mark i{width:3px;background:#fff;border-radius:2px;height:5px}.mark i:nth-child(2){height:9px}.mark i:nth-child(3){height:13px}.crumb{color:var(--muted);font-size:13px}.demo{margin-left:auto;font-size:12px;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:20px;white-space:nowrap}main.frame{padding-top:27px;padding-bottom:38px}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:19px}h1{font-size:43px;letter-spacing:-1.9px;line-height:1.04;font-weight:730}.preamble{color:var(--muted);font-size:14px;margin-top:8px}.scope{font-size:13px;font-weight:660;background:#fff;border:1px solid var(--line);padding:7px 12px;border-radius:8px;white-space:nowrap}.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.selection{display:flex;align-items:center;gap:12px}.segments{display:inline-flex;gap:3px;background:#e8ecf7;padding:4px;border-radius:12px}.segments button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-size:13px;font-weight:650;white-space:nowrap;color:#495773}.segments button[aria-pressed="true"]{color:#2e43aa;background:#fff;box-shadow:0 1px 5px #1c2a581e}.month-select{border:1px solid var(--line);border-radius:9px;background:#fff;padding:6px 9px;font-size:13px;font-weight:650}.period{font-size:13px;color:var(--muted);text-align:right}.period b{color:var(--ink);font-weight:650}.fresh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 15px}.fresh .dot{width:7px;height:7px;border-radius:50%;background:#c37732}.fresh.closed .dot{background:#1b8572}.fresh b{color:var(--ink)}.sep{color:#8090a9}.fresh details{display:inline-block;position:relative;margin-left:auto}.fresh summary{color:var(--blue);font-weight:650;cursor:pointer}.fresh details p{position:absolute;z-index:2;right:0;top:24px;width:min(310px,80vw);border:1px solid var(--line);box-shadow:0 6px 20px #2230551c;padding:12px;border-radius:10px;background:#fff}
+.kpis{display:grid;grid-template-columns:1.19fr .94fr .94fr;gap:15px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 3px 8px #2c417a08}.kpi{padding:18px 22px 17px;min-width:0}.hero{background:linear-gradient(115deg,#27337b,#394cb0);border-color:#344496;color:#fff;box-shadow:0 7px 21px #3545a524}.kpi-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:680;min-height:22px}.tile{width:23px;height:23px;display:inline-grid;place-items:center;border-radius:6px;background:#e9edfc;color:#3b4eb3;font-size:14px}.hero .tile{background:#ffffff24;color:#fff}.money{font-weight:730;font-size:38px;letter-spacing:-1.45px;line-height:1.16;margin:9px 0 4px;white-space:nowrap}.bench{font-size:13px;color:var(--muted)}.hero .bench{color:#e1e7ff}.delta{font-size:12px;font-weight:680;display:inline-flex;padding:4px 8px;border-radius:6px;margin-top:11px;gap:5px;align-items:center;line-height:1.3}.down{color:var(--bad);background:var(--bad-bg)}.up{color:var(--good);background:var(--good-bg)}.hero .down{color:#ffe7c2;background:#ffffff20}.neutral{color:#4d5b73;background:#edf0f7}.analysis{display:grid;grid-template-columns:1.47fr 1fr;gap:15px;margin-top:15px;align-items:stretch}.section-card{padding:20px 21px 17px;min-width:0}.section-card h2,.liquid h2,.table-card h2,.future h2{font-size:19px;letter-spacing:-.38px;font-weight:720;line-height:1.2}.sub{color:var(--muted);font-size:12px;margin-top:5px}.graph-top{display:flex;justify-content:space-between;gap:9px;align-items:flex-start}.legend{display:flex;align-items:center;gap:11px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:5px}.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.legend i{width:16px;border-top:3px solid var(--graph);border-radius:2px}.legend i.plan{border-top:2px dashed #596bce}.chart{display:block;width:100%;height:171px;margin:9px 0 0}.chart-foot{color:var(--muted);font-size:11px;min-height:16px;margin-top:3px}.drivers{display:grid;gap:5px;margin-top:12px}.driver{display:flex;align-items:center;text-align:left;width:100%;gap:9px;border:1px solid transparent;border-radius:8px;background:#f6f7fb;padding:8px 9px;font-size:13px}.driver:hover{background:#eef1fc;border-color:#dde3fa}.driver .name{font-weight:650;margin-right:auto}.driver .dir{width:3px;height:17px;border-radius:4px;background:#b45b43}.driver.fav .dir{background:#169181}.driver .amt{font-weight:700;color:var(--bad);white-space:nowrap}.driver.fav .amt{color:var(--good)}.driver .arrow{color:#6576a9;font-size:16px;line-height:1}.link{display:inline-flex;align-items:center;gap:5px;color:var(--blue);border:0;background:none;font-size:12px;font-weight:690;padding:0}.drivers + .link{margin-top:11px}.liquid{margin-top:15px;padding:17px 21px;display:grid;grid-template-columns:1.22fr .8fr .98fr 1.04fr;gap:14px;align-items:center}.liquid .measure{padding-left:16px;border-left:1px solid var(--line);min-height:54px}.liquid .measure span{font-size:12px;color:var(--muted);display:block}.liquid .measure b{font-size:24px;line-height:1.2;letter-spacing:-.55px;white-space:nowrap}.liquid .measure .estimate{color:#2f45ae}.table-card{margin-top:15px;padding:17px 21px}.table-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0}th{font-size:11px;color:var(--muted);font-weight:670}tr:last-child td{border-bottom:0}.em-down{color:var(--bad);font-weight:690}.em-up{color:var(--good);font-weight:690}.row-link{font:inherit;color:var(--blue);background:none;border:0;padding:0;font-weight:670;text-align:left}.foot{font-size:11px;color:var(--muted);margin-top:12px}.future{padding:22px;margin-top:15px}.faded{color:var(--muted)}
+dialog{padding:0;width:min(460px,100%);height:100%;height:100dvh;max-height:none;max-width:100%;margin:0 0 0 auto;inset:0 0 0 auto;border:0;background:#fff;color:var(--ink);box-shadow:-15px 0 45px #19255431}dialog::backdrop{background:#17284646}body:has(dialog[open]){overflow:hidden}.drawer-head{background:#edf1ff;padding:22px 24px 19px;border-bottom:1px solid var(--line)}.drawer-meta{display:flex;justify-content:space-between;align-items:center;gap:12px}.drawer-meta p{font-size:12px;color:#405180;font-weight:650}.drawer-head h2{font-size:29px;letter-spacing:-.85px;line-height:1.1;margin-top:14px}.close{display:grid;place-items:center;border:1px solid #cad4ee;width:30px;height:30px;border-radius:8px;background:#fff;font-size:19px;line-height:1}.drawer-body{padding:21px 24px}.drawer-kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.drawer-kpis div{border:1px solid var(--line);border-radius:10px;padding:8px 9px}.drawer-kpis span{font-size:11px;color:var(--muted);display:block}.drawer-kpis b{font-size:19px;letter-spacing:-.4px;white-space:nowrap}.drawer-body h3{margin:23px 0 10px;font-size:16px}.drawer-list{display:grid;gap:6px}.ledger{display:grid;gap:0;margin-top:13px}.ledger div{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;font-size:13px}.ledger small{color:var(--muted);display:block}.drawer-empty{margin-top:12px;font-size:13px;color:var(--muted)}
+@media(max-width:1050px){.frame{padding-left:24px;padding-right:24px}.graph-top{flex-wrap:wrap;gap:0}.kpi{padding-left:16px;padding-right:16px}}@media(max-width:730px){.frame{padding-left:15px;padding-right:15px}main.frame{padding-top:19px}.heading{margin-bottom:13px}h1{font-size:35px}.controls{align-items:flex-start;flex-direction:column;gap:8px}.selection{flex-wrap:wrap;gap:7px}.segments button{padding:6px 8px;font-size:12px}.period{text-align:left}.fresh{gap:5px;margin-bottom:12px}.fresh details{margin-left:0}.fresh details p{right:auto;left:0}.fresh .fresh-extra{display:none}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:12px}.hero{grid-column:1/-1}.money{font-size:29px}.analysis{grid-template-columns:1fr;gap:9px;margin-top:9px}.section-card{padding:14px}.chart{height:156px}.liquid{grid-template-columns:1fr 1fr;margin-top:9px;padding:14px}.liquid .measure{padding-left:8px}.liquid .measure b{font-size:20px}.table-card,.future{margin-top:9px;padding:14px}.crumb{display:none}}
+</style>
+<style>
+body{--historic:#8b51a4;--historic-light:#f2eaf8}
+main.frame{padding-top:25px}h1{font-size:41px}.heading{margin-bottom:17px}
+.selection{flex-wrap:wrap}.fresh{margin-bottom:13px}.fresh details{margin-left:auto}
+.analysis.overview{grid-template-columns: minmax(0,2.1fr) minmax(265px,1fr);margin-top:14px}
+.section-card{padding:18px 20px 15px}.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chart-tools{display:flex;flex-wrap:wrap;gap:7px}.compact button{font-size:12px;padding:5px 9px}.compact{padding:3px}
+.legend{margin-top:12px}.legend i.historic{border-top:2px dotted var(--historic)}.chart{margin-top:4px;height:176px}.chart-foot{margin-top:5px}
+.month-strip{display:grid;grid-template-columns:repeat(10,minmax(46px,1fr));gap:4px;margin-top:8px;overflow:auto;padding:3px 1px 5px}
+.month-tile{min-width:0;background:#f6f7fb;border:1px solid transparent;border-radius:8px;padding:4px 2px;color:var(--ink);font-size:10px;line-height:1.55;white-space:nowrap;display:grid;justify-items:center}
+.month-tile b{font-size:11px;font-weight:690}.month-tile .month-name{color:var(--muted);font-weight:620}.month-tile[aria-pressed=true]{border-color:#a1afe9;background:#edf1ff}.month-tile:hover{border-color:#b3bff3}.month-tile:disabled{color:#69758c;cursor:default}
+.insight{margin-top:15px;border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:12px}.insight strong{color:var(--ink);display:block;margin-bottom:3px}
+.drivers{margin-top:13px;gap:7px}.driver{padding:10px}
+.liquid{margin-top:14px}.liquid .measure b{font-size:23px}
+#category-card{margin-top:14px}.category-heading{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.category-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0}
+.category-filters select{max-width:180px}.category-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:17px;align-items:start}
+.category-grid table th,.category-grid table td{padding:9px 7px}.category-grid table th:first-child,.category-grid table td:first-child{padding-left:9px}.category-grid th{font-size:11px}.category-grid td{font-size:12px}
+.category-grid tr.is-selected{background:#edf1ff}.category-grid tr.is-selected td:first-child{box-shadow:inset 3px 0 #5369cd}
+.cat-sort{color:inherit;font:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}.cat-sort:hover{text-decoration:underline}
+.cat-select{font:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--blue);font-weight:700}.parent-tag{display:block;color:var(--muted);font-size:10px;font-weight:500;line-height:1.2}
+ .category-table{border:1px solid var(--line);border-radius:11px;overflow:auto;max-height:350px}.category-table th{background:#f8f9fd;position:sticky;top:0;z-index:1}
+.focus-panel{background:#f8f9fe;border:1px solid #e6ebf7;border-radius:12px;padding:13px 14px;min-width:0}
+.focus-panel h3{font-size:17px;letter-spacing:-.25px}.focus-panel .preamble{margin-top:2px;font-size:12px}.focus-panel .chart{height:154px}
+.focus-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}.focus-kpis div{padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}.focus-kpis span{font-size:10px;color:var(--muted);display:block}.focus-kpis b{font-size:15px;white-space:nowrap}.focus-panel .legend{gap:9px;font-size:10px}
+.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.month-data{margin-top:12px;color:var(--muted);font-size:12px}.month-data summary{width:fit-content;color:var(--blue);font-weight:650;cursor:pointer}.month-data .table-scroll{margin-top:6px}
+table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-height:1.2}
+.detail-back{border:0;background:none;color:var(--blue);padding:0;font:inherit;font-size:12px;font-weight:650}
+.drawer-body .table-scroll{margin-top:8px}
+@media(max-width:980px){.analysis.overview{grid-template-columns:1.7fr 1fr}.category-grid{grid-template-columns:1fr}.chart{height:164px}.focus-panel .chart{height:175px}}
+@media(max-width:730px){h1{font-size:35px}main.frame{padding-top:17px}.analysis.overview{grid-template-columns:1fr}.section-card{padding:14px}.chart{height:153px}.chart-tools{gap:5px}.compact button{padding:5px 7px}.fresh details{margin-left:0}.category-heading{flex-direction:column}.category-filters{margin:10px 0}.category-grid{gap:12px}}
+</style>
+<style>
+.kpis{grid-template-columns:1.04fr 1.14fr .88fr .88fr}
+.kpi{padding:16px 16px 15px}.kpi .money{font-size:35px}
+.forecast-kpi{background:#edf1ff;border-color:#cdd7f6}.forecast-kpi .kpi-label{color:#2c419f}.forecast-kpi .money{color:#243b9e}
+.overview .legend i.plan{border-color:#728198;border-top-style:dotted}
+.overview .legend i.forecast{border-color:#4059bf;border-top-style:dashed}
+.month-strip{grid-template-columns:repeat(12,minmax(46px,1fr))}
+.month-tile.projection{background:#e8edfe;color:#2d43ac;border-color:#dee6ff}
+.forecast-signals{margin-top:14px;scroll-margin-top:12px}
+.signal-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.signal-grid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1.8fr);gap:14px;margin:12px 0 0}
+.signal-list{display:grid;gap:6px;align-content:start}
+.signal-row{display:flex;align-items:center;justify-content:space-between;gap:13px;width:100%;text-align:left;background:#f6f7fb;border:1px solid #e9edf7;border-radius:10px;padding:8px 11px;font-size:13px}
+.signal-row:hover,.signal-row[aria-pressed=true]{background:#edf1ff;border-color:#b9c6f4}
+.signal-row small{display:block;color:var(--muted);font-size:11px}.signal-row b{white-space:nowrap}
+.signal-evidence{min-width:0;background:#f8f9fe;border:1px solid #e1e8f7;border-radius:11px;padding:13px 15px}
+.signal-evidence h3{font-size:16px}
+.signal-months{display:flex;gap:6px;flex-wrap:wrap;margin:11px 0 10px}
+.signal-months span{padding:4px 10px;border-radius:7px;min-width:49px}.signal-months small{display:block;font-size:10px}.signal-months b{font-size:12px;white-space:nowrap}
+.signal-action{font-size:13px}.signal-action span{display:block;color:var(--muted);margin-top:2px}
+.signal-evidence .month-data{margin-top:8px}
+.method{margin-top:13px;color:var(--muted);font-size:12px}.method summary{cursor:pointer;color:var(--blue);font-weight:650;width:fit-content}
+.method p{margin:5px 0}
+.insight .link{margin-top:9px}
+@media(max-width:980px){.kpis{grid-template-columns:1fr 1.15fr 1fr 1fr}.kpi .money{font-size:31px}}
+@media(max-width:730px){.kpis{grid-template-columns:1fr 1fr}.kpi{padding:12px}.kpi .money{font-size:28px}.signal-heading{flex-direction:column;gap:6px}.signal-grid{grid-template-columns:1fr}}
+</style>
+
+<style>
+.strip-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.rag-legend{display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.rag-legend span{display:inline-flex;align-items:center;gap:4px}
+.rag-legend i{width:7px;height:7px;display:inline-block;border-radius:50%}
+.rag-legend .rag-good{background:#087467}.rag-legend .rag-watch{background:#9e6808}.rag-legend .rag-bad{background:#a13543}
+.month-strip{grid-template-columns:repeat(12,minmax(55px,1fr));gap:4px;margin-top:3px;padding-bottom:5px}
+.month-strip .month-tile{padding:5px 2px 6px;border-width:1px;border-style:solid;border-bottom-width:2px;line-height:1.47}
+.month-tile .month-gap{font-size:10px;font-weight:700;line-height:1.4}.month-tile b{font-size:11px}
+.month-strip .month-tile.rag-good{background:#e5f6ee;border-color:#bcdfcf;border-bottom-color:#439577}
+.month-strip .month-tile.rag-watch{background:#fff4d7;border-color:#eddbac;border-bottom-color:#bd8a2c}
+.month-strip .month-tile.rag-bad{background:#fcebf0;border-color:#efc9d2;border-bottom-color:#bf5d6e}
+.month-tile.rag-good .month-gap{color:#096450}.month-tile.rag-watch .month-gap{color:#7b5209}.month-tile.rag-bad .month-gap{color:#962938}
+.month-strip .month-tile.in-progress{border-style:dashed}.month-strip .month-tile.projection{border-color:#d8e2ff}
+.month-strip .month-tile[aria-pressed=true],.month-strip button.month-tile:hover{box-shadow:inset 0 0 0 1px #5269c1}
+.month-strip button:focus-visible{outline-offset:-2px}
+</style>
+
+<style>
+.overview .legend i:first-child{border-top-color:#23485f}
+.overview .legend i.plan{border-top-color:#61718c}
+.overview .legend i.forecast{border-top-color:#4059bf}
+#drivers.rankings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start;margin-top:12px}
+.ranking h3{margin:0 0 5px;padding:4px 5px;border-radius:6px;color:#933345;background:#fcebf0;font-size:11px}
+.ranking.is-better h3{color:#0a6550;background:#e4f6ed}
+.ranking button.driver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;line-height:1.15;padding:6px 5px;margin-bottom:3px;min-height:27px;font-size:10px}
+.ranking .driver .name{display:block;overflow-wrap:anywhere;font-weight:600}
+.ranking .driver .amt{white-space:nowrap;font-size:10px}
+.ranking .ranking-empty{font-size:10px;color:var(--muted);padding:3px 5px}
+.signal-group{display:grid;gap:4px;margin-bottom:4px}
+.signal-group h3{margin:0;padding:2px 6px;font-size:11px;color:var(--signal-ink)}
+.signal-act,.signal-evidence[data-decision="act"]{--signal-ink:#9b2b3d;--signal-bg:#fcebf0;--signal-edge:#c44b61}
+.signal-attend,.signal-evidence[data-decision="attend"]{--signal-ink:#805205;--signal-bg:#fff4d7;--signal-edge:#ba871c}
+.signal-cushion,.signal-evidence[data-decision="cushion"]{--signal-ink:#0b644f;--signal-bg:#e5f6ee;--signal-edge:#388d70}
+.signal-monitor,.signal-evidence[data-decision="monitor"]{--signal-ink:#516079;--signal-bg:#eef1f7;--signal-edge:#8493aa}
+.signal-group .signal-row{border-left:3px solid var(--signal-edge);padding:6px 9px}
+.signal-group .signal-row:hover,.signal-group .signal-row[aria-pressed=true]{background:var(--signal-bg);border-color:var(--signal-edge)}
+.signal-group .signal-row b{color:var(--signal-ink)}
+.signal-evidence[data-decision]{border-top:3px solid var(--signal-edge)}
+.signal-tag{display:inline-block;margin-bottom:6px;padding:3px 6px;border-radius:5px;font-weight:700;font-size:10px;color:var(--signal-ink);background:var(--signal-bg)}
+.signal-evidence .evidence-cell{background:var(--signal-bg);color:var(--signal-ink)}
+.signal-action .action-value{display:inline-block;margin:2px 0;color:var(--signal-ink);font-size:18px}
+@media(min-width:1051px){.analysis.overview{grid-template-columns:minmax(0,2fr) minmax(330px,1fr)}}
+</style>
+
+<style>
+.theme-switch{display:inline-flex;flex:none;gap:3px;padding:3px;background:var(--theme-control,#e8ecf7);border:1px solid var(--line);border-radius:11px}
+.theme-switch button{border:0;border-radius:7px;min-height:30px;padding:4px 8px;background:transparent;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
+.theme-switch button[aria-pressed=true]{background:var(--surface);color:var(--blue);box-shadow:0 1px 5px #1c2a581e}
+.theme-switch button span{font-size:14px;line-height:1}
+.theme-switch button:hover{color:var(--ink)}
+.theme-switch button:focus-visible{outline-offset:0}
+:root[data-theme=night]{
+ color-scheme:dark;--bg:#0e1726;--surface:#182337;--surface-raised:#202e45;--theme-control:#111d31;--ink:#ebf1fb;--muted:#b8c5da;--line:#364761;
+ --blue:#a8baff;--indigo:#b1bbff;--pale:#253757;--graph:#73d8bd;--historic:#dda8fa;
+ --good:#8ee4c3;--good-bg:#17392f;--bad:#ffafb9;--bad-bg:#402731;--amber:#ffd489;--amber-bg:#3e311e;
+}
+html[data-theme=night] :is(button,select,summary):focus-visible{outline-color:#a8bbff}
+html[data-theme=night] :is(.mast,.scope,.month-select,.fresh details p,dialog){background:var(--surface)}
+html[data-theme=night] :is(.segments,.driver,.signal-row,.category-table th){background:var(--theme-control)}
+html[data-theme=night] .segments button{color:var(--muted)}
+html[data-theme=night] .segments button[aria-pressed=true]{background:#354a72;color:#f2f5ff;box-shadow:none}
+html[data-theme=night] .theme-switch button[aria-pressed=true]{background:#354a72;color:#f2f5ff;box-shadow:none}
+html[data-theme=night] .card{box-shadow:0 3px 8px #00000027}
+html[data-theme=night] .hero{background:linear-gradient(115deg,#273577,#384a8b);border-color:#5364a9;color:#fff}
+html[data-theme=night] .forecast-kpi{background:#222e51;border-color:#485b8b}
+html[data-theme=night] :is(.forecast-kpi .kpi-label,.forecast-kpi .money,.liquid .measure .estimate){color:#bfcaff}
+html[data-theme=night] .tile{background:#324363;color:#b6c8ff}
+html[data-theme=night] .hero .tile{background:#ffffff24;color:#fff}
+html[data-theme=night] .neutral{color:var(--muted);background:#26344c}
+html[data-theme=night] .driver:hover{background:#293b58;border-color:#4b6082}
+html[data-theme=night] :is(.signal-row,.focus-panel,.signal-evidence,.close){border-color:var(--line)}
+html[data-theme=night] .ranking h3{color:var(--bad);background:var(--bad-bg)}
+html[data-theme=night] .ranking.is-better h3{color:var(--good);background:var(--good-bg)}
+html[data-theme=night] .month-tile.neutral{background:#26344c;color:var(--muted)}
+html[data-theme=night] .month-tile.projection{background:#24324e;color:#b8c7ff;border-color:#455982}
+html[data-theme=night] .month-tile.projection .month-name{color:#c4cffa}
+html[data-theme=night] .month-strip .month-tile.rag-good{background:var(--good-bg);border-color:#366451;border-bottom-color:#68c6a2}
+html[data-theme=night] .month-strip .month-tile.rag-watch{background:var(--amber-bg);border-color:#766031;border-bottom-color:#d5a74e}
+html[data-theme=night] .month-strip .month-tile.rag-bad{background:var(--bad-bg);border-color:#77505c;border-bottom-color:#e88496}
+html[data-theme=night] .month-strip .month-tile[aria-pressed=true],html[data-theme=night] .month-strip button.month-tile:hover{box-shadow:inset 0 0 0 2px #a5baff}
+html[data-theme=night] .month-tile.rag-good .month-gap{color:var(--good)}
+html[data-theme=night] .month-tile.rag-watch .month-gap{color:var(--amber)}
+html[data-theme=night] .month-tile.rag-bad .month-gap{color:var(--bad)}
+html[data-theme=night] .rag-legend .rag-good{background:#73cea9}
+html[data-theme=night] .rag-legend .rag-watch{background:#e5b35d}
+html[data-theme=night] .rag-legend .rag-bad{background:#f08da0}
+html[data-theme=night] .overview .legend span:first-child i{border-top-color:#cfe2fc}
+html[data-theme=night] .overview .legend i.plan{border-top-color:#a6b4cb}
+html[data-theme=night] .overview .legend i.forecast{border-top-color:#9cafff}
+html[data-theme=night] .focus-panel .legend i.plan{border-top-color:#a6baff}
+html[data-theme=night] :is(.signal-evidence,.focus-panel,.focus-kpis div,.drawer-head,.close){background:var(--surface-raised)}
+html[data-theme=night] .drawer-meta p{color:var(--muted)}
+html[data-theme=night] dialog::backdrop{background:#00000075}
+html[data-theme=night] .category-grid tr.is-selected{background:#283d60}
+html[data-theme=night] .category-grid tr.is-selected td:first-child{box-shadow:inset 3px 0 #a3b8ff}
+html[data-theme=night] :is(.signal-act,.signal-evidence[data-decision="act"]){--signal-ink:var(--bad);--signal-bg:var(--bad-bg);--signal-edge:#eb879b}
+html[data-theme=night] :is(.signal-attend,.signal-evidence[data-decision="attend"]){--signal-ink:var(--amber);--signal-bg:var(--amber-bg);--signal-edge:#ddb35d}
+html[data-theme=night] :is(.signal-cushion,.signal-evidence[data-decision="cushion"]){--signal-ink:var(--good);--signal-bg:var(--good-bg);--signal-edge:#65c5a1}
+html[data-theme=night] :is(.signal-monitor,.signal-evidence[data-decision="monitor"]){--signal-ink:var(--muted);--signal-bg:#27354d;--signal-edge:#97a9c5}
+@media(max-width:520px){.mast .demo{display:none}.theme-switch{margin-left:auto}}
+</style>
+<style>html[data-theme=night] .signal-group .signal-row{border-left-color:var(--signal-edge)}html[data-theme=night] .signal-evidence[data-decision]{border-top-color:var(--signal-edge)}</style><style>
+:root{
+ --status-good:#10644f;--status-good-ink:#fff;
+ --status-watch:#ffd16b;--status-watch-ink:#422802;
+ --status-bad:#a4213b;--status-bad-ink:#fff;
+ --status-neutral:#526079;--status-neutral-ink:#fff;
+}
+html[data-theme=night]{
+ --status-good:#7bdfb7;--status-good-ink:#0c392f;
+ --status-watch:#ffd16b;--status-watch-ink:#422802;
+ --status-bad:#ffa4b6;--status-bad-ink:#501221;
+ --status-neutral:#a8b7d5;--status-neutral-ink:#17243a;
+}
+.status-badge.rag-good,.status-mark.rag-good{--state-bg:var(--status-good);--state-ink:var(--status-good-ink)}
+.status-badge.rag-watch,.status-mark.rag-watch{--state-bg:var(--status-watch);--state-ink:var(--status-watch-ink)}
+.status-badge.rag-bad,.status-mark.rag-bad{--state-bg:var(--status-bad);--state-ink:var(--status-bad-ink)}
+.status-badge.status-neutral,.status-mark.status-neutral{--state-bg:var(--status-neutral);--state-ink:var(--status-neutral-ink)}
+.kpi-status{margin-top:11px;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.status-badge{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 8px;background:var(--state-bg);color:var(--state-ink);font-size:11px;font-weight:750;line-height:1.35;white-space:nowrap}
+.kpi-difference{color:var(--muted);font-size:11px;font-weight:650;white-space:nowrap}
+.hero .kpi-difference{color:#e5e9ff}
+.status-mark{width:16px;height:16px;flex:none;display:inline-grid;place-items:center;line-height:1;font-size:12px;font-style:normal;font-weight:800;border-radius:4px}
+.status-badge .status-mark{width:14px;height:14px;background:color-mix(in srgb,var(--state-ink) 20%,transparent);color:inherit}
+.month-tile .month-name{display:inline-flex;align-items:center;gap:4px}
+.month-name .status-mark,.rag-legend .status-mark{width:14px;height:14px;font-size:10px}
+.rag-legend .status-mark,.month-name .status-mark{display:inline-grid;border-radius:4px;background:var(--state-bg);color:var(--state-ink)}
+html[data-theme=night] :is(.rag-legend,.month-name) .status-mark{background:var(--state-bg);color:var(--state-ink)}
+</style>
+<style>
+dialog[data-kind=account]{width:min(565px,100%)}
+.balance-intro{margin:0 0 15px;color:var(--muted);font-size:13px}
+.balance-card{border:1px solid var(--line);border-radius:11px;padding:13px;margin:0 0 10px;background:var(--surface)}
+.balance-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.balance-card-header h3{margin:0;font-size:16px}
+.balance-source{color:var(--muted);font-size:11px;margin:2px 0 0}
+.balance-current{text-align:right;font-size:14px}
+.balance-current small{display:block;color:var(--muted);font-size:10px;font-weight:600}
+.balance-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;align-items:end;gap:8px}
+.balance-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px;font-weight:680}
+.balance-field input{width:100%;min-width:0;height:36px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:7px 8px}
+.balance-field input[aria-invalid=true]{border-color:var(--bad)}
+.balance-field input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.balance-save{height:36px;border:0;border-radius:8px;padding:0 9px;background:#354cba;color:white;font-size:11px;font-weight:710;white-space:nowrap}
+.balance-feedback{margin:6px 0 0;font-size:11px;color:var(--good);font-weight:620}
+.balance-feedback:empty{display:none}
+.balance-feedback.is-error{color:var(--bad)}
+.balance-explain{margin:10px 0 0;font-size:11px;color:var(--muted)}
+.balance-legend{font-size:11px;color:var(--muted);margin:7px 0 0}
+.balance-totals{margin-top:13px}
+.balance-totals div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.balance-totals b{white-space:nowrap}
+.balance-totals div:last-child{font-weight:690}
+.balance-totals div:last-child b{color:var(--blue)}
+html[data-theme=night] .balance-card{background:var(--surface-raised)}
+html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
+@media(max-width:440px){.balance-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.balance-save{grid-column:1/-1}.balance-current{text-align:left}}
+</style>
+<style>.scope-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.crumb{text-decoration:none}.crumb:hover{text-decoration:underline}#load-state{padding-top:20px}#open-plan{margin-top:12px}</style>
+</head>
+<body>
+<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.1</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
+<div class="frame" id="load-state" aria-live="polite"><p class="preamble" id="load-message">Carico Controllo…</p><button class="link" id="open-plan" type="button" hidden>Apri Piano e approvazione →</button></div>
+<main class="frame" id="dashboard" hidden>
+<section class="heading" aria-label="Piano e perimetro"><div><h1>Controllo</h1><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
+<div class="controls"><div class="selection"><div class="segments" role="group" aria-label="Periodo di analisi"><button type="button" data-view="today">A oggi</button><button type="button" data-view="closed">Ultimo mese chiuso</button><button type="button" data-view="month">Singolo mese</button></div><select class="month-select" id="select-month" aria-label="Mese da analizzare" hidden></select></div><p class="period" id="period" aria-live="polite"></p></div>
+<div class="fresh" id="fresh"></div>
+<section class="kpis" id="kpis" aria-label="Indicatori del bilancio"></section>
+<div class="analysis overview">
+<section class="card section-card"><div class="chart-head"><div><h2>Andamento dei KPI</h2><p class="sub" id="overview-caption"></p></div><div class="chart-tools"><div class="segments compact" role="group" aria-label="Indicatore del grafico"><button type="button" data-metric="net">Avanzo</button><button type="button" data-metric="income">Entrate</button><button type="button" data-metric="expense">Uscite</button></div><div class="segments compact" role="group" aria-label="Aggregazione del grafico KPI"><button type="button" data-chart="monthly">Mensile</button><button type="button" data-chart="cumulative">Cumulato</button></div></div></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="forecast"></i>Forecast</span></div><canvas class="chart" id="chart" role="img"></canvas><div class="strip-heading"><strong>Avanzo mensile vs Piano</strong><div class="rag-legend" aria-label="Legenda del semaforo"><span><i class="status-mark rag-good" aria-hidden="true">✓</i>Meglio</span><span><i class="status-mark rag-watch" aria-hidden="true">≈</i>In tolleranza</span><span><i class="status-mark rag-bad" aria-hidden="true">!</i>Peggio</span></div></div>
+<div class="month-strip" id="month-strip" aria-label="Avanzo mensile. Seleziona un mese con consuntivo per aprire il dettaglio."></div><p class="chart-foot" id="chart-foot"></p><p class="chart-foot">Semaforo da ±10%, con scarto minimo di 25 €. Con Piano sotto 100 € in valore assoluto, lo scarto è mostrato in euro.</p></section>
+<section class="card section-card"><h2>Scostamenti di spesa</h2><p class="sub" id="driver-caption"></p><div class="rankings" id="drivers"></div><button class="link" id="open-table">Apri tabellone categorie <span aria-hidden="true">↓</span></button><div class="insight" id="insight"></div><button type="button" class="link" id="go-signals">Vedi segnali di tendenza ↓</button></section>
+</div>
+<section id="forecast-signals" class="card section-card forecast-signals" aria-labelledby="signals-title">
+<div class="signal-heading"><div><h2 id="signals-title" tabindex="-1">Segnali di tendenza</h2><p class="sub">Scostamenti L2 sui mesi chiusi rispetto alla stima disponibile all’approvazione</p></div><div class="scope" id="signal-cutoff"></div></div>
+<div class="signal-grid">
+  <div id="signal-list" class="signal-list" aria-label="Categorie da verificare"></div>
+  <div class="signal-evidence">
+    <span id="signal-status" class="signal-tag"></span><h3 id="signal-name"></h3><p class="sub" id="signal-description"></p>
+    <div id="signal-months" class="signal-months" aria-label="Scostamenti mensili"></div>
+    <p id="signal-action" class="signal-action"></p>
+    <details class="month-data"><summary>Consuntivo e Forecast per mese</summary><div class="table-scroll"><table><thead><tr><th>Mese</th><th>Consuntivo</th><th>Forecast salvato</th><th>Δ Forecast</th></tr></thead><tbody id="signal-audit-rows"></tbody></table></div></details>
+  </div>
+</div>
+<details class="method"><summary>Criteri dei segnali</summary><div>
+  <p><b>3 mesi consecutivi:</b> tre scostamenti rilevanti nella stessa direzione e saldo degli errori almeno pari al maggiore fra 100 € e il 10% del Forecast del trimestre.</p>
+  <p><b>Almeno 4 su 6 mesi:</b> quattro o più scostamenti rilevanti nella stessa direzione e saldo degli errori almeno pari al maggiore fra 150 € e il 10% del Forecast dei sei mesi.</p>
+  <p><b>Rilevanza mensile:</b> scostamento almeno pari al maggiore fra 25 € e il 12% del Forecast del mese. Valgono i mesi chiusi con dati e Forecast disponibili. Tre scostamenti consecutivi nella stessa direzione con almeno 25 € complessivi, sotto le soglie di revisione, restano da monitorare.</p>
+</div></details>
+</section>
+
+<section class="card liquid" id="liquidity" aria-label="Liquidità dei conti"><div><h2>Liquidità dei conti</h2><p class="sub"><span id="balance-date"></span><button class="link" id="account">Dettaglio e saldi ↗</button></p><p class="balance-legend" id="balance-count"></p></div><div class="measure"><span id="balance-current-label"></span><b id="balance-now"></b></div><div class="measure"><span id="balance-estimate-label"></span><b id="balance-estimate" class="estimate"></b></div><div class="measure"><span id="balance-plan-label"></span><b id="balance-plan"></b><span id="balance-difference"></span></div></section>
+<section class="card section-card" id="category-card" aria-labelledby="category-title"><div class="category-heading"><div><h2 id="category-title" tabindex="-1">Tabellone categorie</h2><p class="sub" id="table-period"></p></div><div class="segments compact" role="group" aria-label="Flusso delle categorie"><button type="button" data-flow="expense">Uscite</button><button type="button" data-flow="income">Entrate</button></div></div>
+<div class="category-filters"><div class="segments compact" role="group" aria-label="Livello categoria"><button type="button" data-level="L1">Categorie L1</button><button type="button" data-level="L2">Categorie L2</button></div><select class="month-select" id="parent-filter" aria-label="Filtra categoria L1 per le voci L2" hidden></select></div>
+<div class="category-grid"><div class="category-table"><table><thead id="category-head"></thead><tbody id="category-body"></tbody></table></div>
+<section class="focus-panel" aria-label="Andamento della categoria selezionata"><h3 id="focus-title"></h3><p class="preamble" id="focus-caption"></p><div class="focus-kpis" id="focus-kpis"></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="historic"></i>Anno precedente</span></div><canvas class="chart" id="category-chart" role="img"></canvas><p class="chart-foot" id="category-chart-foot"></p><div class="detail-actions"><button type="button" class="link" id="to-l2">Vedi sottocategorie L2 →</button><button type="button" class="link" id="to-moves">Vedi movimenti ↗</button></div></section></div>
+<details class="month-data"><summary>Valori della categoria mese per mese</summary><div class="table-scroll"><table><thead><tr><th scope="col">Mese</th><th scope="col">Consuntivo</th><th scope="col">Piano</th><th scope="col">Δ Piano</th><th scope="col">Anno precedente</th><th scope="col">Δ anno prec.</th></tr></thead><tbody id="month-detail-body"></tbody></table></div></details><p class="foot">Δ = consuntivo − riferimento. Il confronto storico usa lo stesso intervallo dell’anno precedente. Le percentuali richiedono un riferimento diverso da zero.</p></section>
+</main>
+<dialog id="drawer" aria-labelledby="drawer-title"><div class="drawer-head"><div class="drawer-meta"><p id="drawer-meta"></p><button class="close" type="button" aria-label="Chiudi dettaglio">×</button></div><h2 id="drawer-title"></h2></div><div id="drawer-body" class="drawer-body"></div></dialog>
+
+<script>
+const bridge=window.parent===window?null:window.parent.BudgetControlV8;
+if(!bridge)window.location.replace('./?view=control');
+let months=[],horizonMonths=[],overview={},horizon={},categories={expense:[],income:[]},allLeaves=[],alerts=[];
+let ranges={today:[],closed:[]},displayedMonths=[],last=-1,endForecast=null,endPlan=null,meta={},trend={},liquidity={},scopeName='Massimo';
+let ready=false;
+const keys=['actual','plan','prior','forecast'];
+const safeNumber=value=>value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
+const sumValues=values=>values.length&&values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
+const sum=(values,indices)=>sumValues(indices.map(i=>values[i]));
+const prefix=values=>{let total=0;return values.map(value=>(total=total===null||value===null?null:total+value));};
+const asCurrency=new Intl.NumberFormat('it-IT',{maximumFractionDigits:0,useGrouping:'always'});
+const asExact=new Intl.NumberFormat('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
+const asPercent=new Intl.NumberFormat('it-IT',{maximumFractionDigits:1,style:'percent'});
+const money=(value,sign=false)=>Number.isFinite(value)?(value<0?'−':sign&&value>0?'+':'')+asCurrency.format(Math.abs(value))+' €':'—';
+const exact=(value,sign=false)=>Number.isFinite(value)?(value<0?'−':sign&&value>0?'+':'')+asExact.format(Math.abs(value))+' €':'—';
+const percent=(actual,reference)=>Number.isFinite(actual)&&Number.isFinite(reference)&&reference!==0?asPercent.format((actual-reference)/Math.abs(reference)):'—';
+const difference=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?Math.round((a-b)*100)/100:null;
+const esc=text=>String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const [$,params]=[(id)=>document.getElementById(id),new URLSearchParams(location.search)];
+const dateFormat=(options)=>new Intl.DateTimeFormat('it-IT',{...options,timeZone:'UTC'});
+const shortMonth=dateFormat({month:'short'}),longMonth=dateFormat({month:'long'}),dateFormatFull=dateFormat({day:'numeric',month:'short',year:'numeric'});
+const utcDate=iso=>new Date(iso+'T00:00:00Z');
+const dateLabel=iso=>iso?dateFormatFull.format(utcDate(iso)):'—';
+const monthLabel=month=>month?month.name.toLowerCase()+' '+month.year:'—';
+const nextMonth=iso=>{const d=utcDate(iso);d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)};
+const monthDays=(year,number)=>new Date(Date.UTC(year,number,0)).getUTCDate();
+const controlState={view:'today',month:0,metric:'net',chart:params.get('grafico')==='cumulato'?'cumulative':'monthly',flow:'expense',level:'L1',parent:'all',category:'',sort:'gapPlan',order:-1};
+const selected=()=>controlState.view==='month'?[controlState.month]:(ranges[controlState.view]||[]);
+const chartRange=()=>controlState.view==='closed'?ranges.closed:displayedMonths;
+const comparable=indices=>indices.filter(i=>!months[i].open&&!months[i].future);
+const dateRange=(indices,offset=0)=>{
+ if(!indices.length)return '—';
+ const a=months[indices[0]],b=months[indices.at(-1)];
+ if(!a||!b)return '—';
+ const day=b.open&&offset===0?Number(meta.balanceToday?.slice(8,10))||b.end:monthDays(b.year+offset,b.number);
+ if(indices.length===1)return '01–'+day+' '+b.short.toLowerCase()+' '+(b.year+offset);
+ return '01 '+a.short.toLowerCase()+' '+(a.year+offset)+' – '+day+' '+b.short.toLowerCase()+' '+(b.year+offset);
+};
+const partialRange=()=>selected().some(i=>months[i]?.open);
+const activeTone=(delta,expense)=>delta===null||delta===0?'neutral':(expense?delta<0:delta>0)?'up':'down';
+const textTone=(delta,expense)=>delta===null||delta===0?'':activeTone(delta,expense)==='up'?'em-up':'em-down';
+const closeUp=el=>el.scrollIntoView({block:'start',behavior:'smooth'});
+const kpiTitles={net:'Avanzo',income:'Entrate',expense:'Uscite'};
+const detailsTable=$('category-card').querySelector('.month-data');
+const drawer=$('drawer');
+let trigger;
+function groupsToSeries(items){
+ return Object.fromEntries(keys.map(key=>[key,months.map((_,i)=>items.length?sumValues(items.map(item=>item.values[key][i])):0)]));
+}
+function loadData(payload){
+ const {model}=payload;
+ const previous=months[controlState.month]?.iso;
+ meta=payload.meta;liquidity=payload.liquidity;trend=payload.trend;scopeName=payload.scope;
+ months=model.months.map(iso=>{
+  const date=utcDate(iso),year=date.getUTCFullYear(),number=date.getUTCMonth()+1;
+  const name=longMonth.format(date);
+  return {iso,year,number,short:shortMonth.format(date).replace('.',''),name:name[0].toUpperCase()+name.slice(1),end:monthDays(year,number),open:iso===model.current,future:iso>model.current};
+ });
+ horizonMonths=months;
+ displayedMonths=months.map((_,i)=>i);
+ ranges={today:displayedMonths.filter(i=>!months[i].future),closed:displayedMonths.filter(i=>!months[i].future&&!months[i].open)};
+ last=ranges.today.at(-1)??-1;
+ const oldIndex=months.findIndex(m=>m.iso===previous);
+ controlState.month=oldIndex>=0?oldIndex:Math.max(last,0);
+ const historicMonths=new Set(model.rows.flatMap(row=>row.history.map(entry=>entry.month)));
+ const groups={expense:new Map(),income:new Map()};
+ for(const row of model.rows){
+  const flow=row.direction.toLowerCase(),groupId=row.l1Id;
+  if(!groups[flow].has(groupId))groups[flow].set(groupId,{id:groupId,name:row.l1Name,items:[]});
+  const group=groups[flow].get(groupId);
+  group.items.push({id:row.id,categoryId:row.categoryId,name:row.name,group,flow,values:{
+   actual:months.map(m=>m.future?null:safeNumber(row.months[m.iso]?.actual)),
+   plan:months.map(m=>safeNumber(row.months[m.iso]?.plan)),
+   forecast:months.map(m=>{const cell=row.months[m.iso];return cell?.forecastKnown?safeNumber(cell.forecast):null}),
+   prior:months.map(m=>{
+    const prior=(m.year-1)+m.iso.slice(4);
+    return m.future||m.open||!historicMonths.has(prior)?null:safeNumber(row.actualByMonth[prior]??0);
+   })
+  }});
+ }
+ categories=Object.fromEntries(Object.entries(groups).map(([flow,map])=>[flow,[...map.values()]]));
+ allLeaves=Object.values(categories).flatMap(rows=>rows.flatMap(group=>group.items));
+ const byFlow=Object.fromEntries(Object.entries(categories).map(([flow,rows])=>[flow,groupsToSeries(rows.flatMap(g=>g.items))]));
+ overview={...byFlow,net:Object.fromEntries(keys.map(key=>[key,months.map((_,i)=>difference(byFlow.income[key][i],byFlow.expense[key][i]))]))};
+ horizon=overview;
+ endPlan=sum(overview.net.plan,displayedMonths);
+ endForecast=sumValues(months.map((m,i)=>m.future||m.open?overview.net.forecast[i]:overview.net.actual[i]));
+ alerts=trend.signals.flatMap(item=>{
+  const row=allLeaves.find(r=>r.id===item.row.id);if(!row)return [];
+  const window=item.items.map(e=>({i:months.findIndex(m=>m.iso===e.month),actual:e.actual,prior:e.expected,gap:e.gap,material:Math.abs(e.gap)>=Math.max(25,Math.abs(e.expected)*.12)})).filter(e=>e.i>=0);
+  const hits=window.filter(e=>e.material&&Math.sign(e.gap)===Math.sign(item.delta)).length;
+  return [{row,total:item.delta,window,months:item.months,amount:item.amount,planned:sumValues(window.map(e=>e.prior)),
+   kind:window.length===6?'trend':hits===3?'persistent':'review',hits,decision:item.classification==='check'?'attend':item.classification}];
+ }).sort((a,b)=>Math.abs(b.total)-Math.abs(a.total));
+ $('select-month').innerHTML=months.map((m,i)=>'<option value="'+i+'">'+esc(monthLabel(m))+(m.open?' · in corso':m.future?' · futuro':'')+'</option>').join('');
+ $('plan-period').textContent='Piano approvato · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
+ $('control-scope').textContent='Perimetro · '+scopeName;
+ $('signal-cutoff').textContent='Ultimo mese chiuso · '+monthLabel(months[ranges.closed.at(-1)]);
+ ready=true;
+ render();renderSignals();renderLiquidity();
+}
+function renderHeader(){
+ Object.keys({view:1,metric:1,chart:1,flow:1,level:1}).forEach(key=>{
+  document.querySelectorAll('[data-'+key+']').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset[key]===controlState[key])));
+ });
+ const dates=selected(),partial=partialRange(), single=controlState.view==='month';
+ const projection=single&&months[controlState.month]?.future;
+ $('select-month').hidden=!single;$('select-month').value=controlState.month;
+ const period=single?'Singolo mese':controlState.view==='closed'?'Cumulato all’ultimo mese chiuso':'Cumulato a oggi';
+ $('period').innerHTML='<b>'+period+'</b> · '+esc(dateRange(dates));
+ $('fresh').className='fresh'+(partial?'':' closed');
+ const date=meta.freshness?.as_of_date;
+ $('fresh').innerHTML=partial?
+ '<span class="dot"></span><b>Mese in corso</b><span class="sep">·</span><span>'+(date?'Dati al '+esc(dateLabel(date)):'Consuntivo parziale')+'</span><details><summary>Confronto del mese in corso</summary><p>Il Piano disponibile è mensile. Gli scostamenti del consuntivo sono calcolati sui mesi chiusi.</p></details>':
+ '<span class="dot"></span><b>'+(projection?'Mese futuro':single?'Mese chiuso':ranges.closed.length+' mesi chiusi')+'</b>';
+ $('kpis').innerHTML=[['net','Avanzo economico','↗'],['income','Entrate','↓'],['expense','Uscite','↑']].map(([metric,title,icon])=>{
+  const data=overview[metric],actual=sum(data[projection?'forecast':'actual'],dates),plan=sum(data.plan,dates);
+  const base=comparable(dates),compareActual=partial?sum(data.actual,base):actual,comparePlan=partial?sum(data.plan,base):plan;
+  const ref=projection?'Forecast del mese · Piano '+money(plan,metric==='net'):partial?'Piano sui mesi chiusi · '+money(comparePlan,metric==='net'):'Piano approvato · '+money(plan,metric==='net');
+  return '<article class="card kpi '+(metric==='net'?'hero':'')+'"><div class="kpi-label"><span class="tile" aria-hidden="true">'+icon+'</span>'+title+'</div><p class="money">'+money(actual,metric==='net')+'</p><p class="bench">'+ref+'</p>'+kpiStatus(compareActual,comparePlan,metric)+'</article>';
+ }).join('');
+}
+function groupRow(group){
+ return {id:group.id,name:group.name,values:groupsToSeries(group.items),group};
+}
+const addTotals=(row,dates)=>{
+ const actual=sum(row.values.actual,dates),plan=sum(row.values.plan,dates),prior=sum(row.values.prior,dates);
+ return {...row,actual,plan,prior,gapPlan:dates.every(i=>!months[i].open)?difference(actual,plan):null,gapPrior:difference(actual,prior)};
+};
+function categoryRows(){
+ const {flow,level,parent}=controlState;
+ if(level==='L1')return categories[flow].map(groupRow);
+ return categories[flow].filter(group=>parent==='all'||group.id===parent)
+  .flatMap(group=>group.items.map(item=>({...item,group})));
+}
+const sortableColumns=[
+ ['name','Categoria'],['actual','Consuntivo'],['plan','Piano'],['gapPlan','Δ Piano'],['prior','Anno prec.'],['gapPrior','Δ anno prec.']
+];
+let focusedCategory;
+function writeCategoryTable(rows,category){
+ const {level,flow,sort,order}=controlState;
+ const expense=flow==='expense';
+ const deltaCell=(delta,reference)=>'<td><b class="'+textTone(delta,expense)+'">'+money(delta,true)+'</b><span class="comparison-pct">'+(delta===null?'—':percent(reference+delta,reference))+'</span></td>';
+ $('category-head').innerHTML='<tr>'+sortableColumns.map(([key,label])=>{
+  const active=sort===key;
+  return '<th scope="col"'+(active?' aria-sort="'+(order>0?'ascending':'descending')+'"':'')+'><button type="button" class="cat-sort" data-sort="'+key+'">'+label+(active?' '+(order>0?'↑':'↓'):'')+'</button></th>';
+ }).join('')+'</tr>';
+ $('category-body').innerHTML=rows.map(r=>'<tr'+(category.id===r.id?' class="is-selected"':'')+'><td><button class="cat-select" data-category="'+esc(r.id)+'" type="button" aria-pressed="'+(category.id===r.id)+'">'+esc(r.name)+(level==='L2'?'<span class="parent-tag">'+esc(r.group.name)+'</span>':'')+'</button></td><td>'+money(r.actual)+'</td><td>'+money(r.plan)+'</td>'+deltaCell(r.gapPlan,r.plan)+'<td>'+money(r.prior)+'</td>'+deltaCell(r.gapPrior,r.prior)+'</tr>').join('');
+}
+function renderCategory(){
+ const dates=selected();
+ const {flow,level,sort,order}=controlState;
+ const options=$('parent-filter');
+ options.hidden=level!=='L2';
+ options.innerHTML='<option value="all">Tutte le L1</option>'+categories[flow].map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
+ options.value=controlState.parent;
+ const ranked=categoryRows().map(r=>addTotals(r,dates)).sort((a,b)=>(sort==='name'?a.name.localeCompare(b.name,'it'):(a[sort]??0)-(b[sort]??0))*order);
+ const active=ranked.find(r=>r.id===controlState.category)||ranked[0];
+ document.querySelector('.focus-panel').hidden=!active;
+ detailsTable.hidden=!active;
+ if(!active){focusedCategory=null;$('category-head').replaceChildren();$('category-body').innerHTML='<tr><td>Nessuna categoria disponibile</td></tr>';$('table-period').textContent=dateRange(dates);return;}
+ controlState.category=active.id;
+ focusedCategory=active;
+ writeCategoryTable(ranked,active);
+ $('table-period').textContent=dateRange(dates)+(partialRange()?' · mese aperto: confronto dopo chiusura':' · confronto con '+dateRange(dates,-1));
+ $('focus-title').textContent=active.name;
+ $('focus-caption').textContent=level+' · '+(level==='L2'?active.group.name+' · ':'')+'Andamento mensile';
+ $('category-chart-foot').textContent=partialRange()?'¹ Consuntivo del mese aperto. Il confronto con l’anno precedente è disponibile sui mesi chiusi.':'';
+ $('focus-kpis').innerHTML=[
+  ['Consuntivo',active.actual],['Piano',active.plan],['Anno precedente',active.prior]
+ ].map(([label,value])=>'<div><span>'+label+'</span><b>'+money(value)+'</b></div>').join('');
+ $('to-l2').hidden=level!=='L1';
+ $('to-moves').hidden=level!=='L2'||!dates.some(i=>!months[i].future);
+ const expense=flow==='expense';
+ $('month-detail-body').innerHTML=chartRange().map(i=>{
+  const d=months[i],a=active.values.actual[i],p=active.values.plan[i],y=active.values.prior[i];
+  const planGap=d.open?null:difference(a,p),priorGap=difference(a,y);
+  return '<tr><td>'+d.short+' '+d.year+(d.open?' · parziale':'')+'</td><td>'+money(a)+'</td><td>'+money(p)+'</td><td class="'+textTone(planGap,expense)+'">'+money(planGap,true)+'</td><td>'+money(y)+'</td><td class="'+textTone(priorGap,expense)+'">'+money(priorGap,true)+'</td></tr>';
+ }).join('');
+}
+const fallbackThemes={
+ day:{
+  axes:{grid:'#e0e6f2',zero:'#bcc8df',text:'#526079',selectedText:'#3046af',selected:'#e7ebfa',projected:'#edf1fd',open:'#f0f3fb',point:'#fff',reference:'#e5e9ff'},
+  main:{actual:'#23485f',plan:'#61718c',forecast:'#4059bf',bar:'#a8b8c8',futureBar:'#a8b7ea'},
+  category:{actual:'#087b71',plan:'#596bce',prior:'#8b51a4'},
+  gap:{
+   'rag-good':{bar:'#258566',fill:'#a6dcbe',edge:'#14664e'},
+   'rag-watch':{bar:'#c28b22',fill:'#f6dea2',edge:'#85600d'},
+   'rag-bad':{bar:'#bc4154',fill:'#f1b3bd',edge:'#a42e40'},
+   neutral:{bar:'#8593a9',fill:'#d7dce5',edge:'#65748a'}
+  }
+ },
+ night:{
+  axes:{grid:'#33445f',zero:'#647896',text:'#b8c5da',selectedText:'#bfcaff',selected:'#293c5b',projected:'#212f4b',open:'#25354d',point:'#202e45',reference:'#3d527b'},
+  main:{actual:'#cfe2fc',plan:'#a6b4cb',forecast:'#9cafff',bar:'#637c98',futureBar:'#657bb7'},
+  category:{actual:'#73d8bd',plan:'#a6baff',prior:'#dda8fa'},
+  gap:{
+   'rag-good':{bar:'#64c49e',fill:'#326955',edge:'#9be7ca'},
+   'rag-watch':{bar:'#d9ac51',fill:'#715727',edge:'#ffd98b'},
+   'rag-bad':{bar:'#e08194',fill:'#773d50',edge:'#ffbac7'},
+   neutral:{bar:'#93a4c0',fill:'#465b76',edge:'#c4d2e8'}
+  }
+ }
+};
+const chartPalette=()=>fallbackThemes[document.documentElement.dataset.theme]||fallbackThemes.day;
+const themeChoices=[...document.querySelectorAll('[data-theme-choice]')];
+function setTheme(mode){
+ document.documentElement.dataset.theme=mode;
+ themeChoices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===mode)));
+}
+themeChoices.forEach(button=>button.addEventListener('click',()=>{
+ chosenTheme=button.dataset.themeChoice;
+ try{localStorage.setItem(themeKey,chosenTheme);}catch{}
+ setTheme(chosenTheme);
+ draw();
+}));
+themePreference.addEventListener('change',()=>{
+ if(chosenTheme)return;
+ setTheme(systemTheme());
+ draw();
+});
+setTheme(chosenTheme||systemTheme());
+function chartBounds(values){
+ const lowest=Math.min(0,...values),highest=Math.max(0,...values);
+ const rough=Math.max(1,(highest-lowest)/4);
+ const order=10**Math.floor(Math.log10(rough));
+ const step=([1,2,2.5,5,10].find(value=>value*order>=rough)||10)*order;
+ return {low:Math.floor(lowest/step)*step,high:Math.max(step,Math.ceil(highest/step)*step),step};
+}
+function axes(c,range,width,height,values){
+ const colors=chartPalette().axes;
+ const left=width<390?47:54,right=width-5,top=10,bottom=height-22;
+ const {low,high,step}=chartBounds(values);
+ const gap=(right-left)/range.length;
+ const x=(index)=>left+gap*(index+.5);
+ const y=(value)=>bottom-(value-low)/(high-low)*(bottom-top);
+ c.font='10px Segoe UI, sans-serif';c.textBaseline='middle';
+ const sel=controlState.view==='month'?range.indexOf(controlState.month):-1;
+ const marker=sel>=0?sel:range.includes(last)?range.indexOf(last):-1;
+ if(marker>=0){
+  c.fillStyle=sel>=0?colors.selected:colors.open;
+  c.fillRect(x(marker)-gap/2,top,gap,bottom-top);
+ }
+ c.textAlign='right';
+ for(let value=low;value<=high;value+=step){
+  const pos=y(value);
+  c.beginPath();c.strokeStyle=value===0?colors.zero:colors.grid;c.lineWidth=1;
+  c.moveTo(left,pos);c.lineTo(right,pos);c.stroke();
+  c.fillStyle=colors.text;c.fillText(money(value),left-5,pos);
+ }
+ c.textAlign='center';
+ range.forEach((i,j)=>{
+  c.fillStyle=j===sel?colors.selectedText:colors.text;
+  c.fillText(months[i].short+(months[i].open?' ¹':''),x(j),bottom+13);
+ });
+ return {x,y,gap};
+}
+function drawChart(canvas,series,shape){
+ const palette=chartPalette();
+ const rect=canvas.getBoundingClientRect(),width=rect.width,height=rect.height;
+ if(width===0||height===0)return;
+ const scale=window.devicePixelRatio||1;
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ const context=canvas.getContext('2d');context.scale(scale,scale);
+ const range=chartRange();
+ if(!range.length)return;
+ const {x,y,gap}=axes(context,range,width,height,series.flatMap(({values})=>range.map(i=>values[i])));
+ if(shape==='bars'){
+  const bw=Math.min(18,gap/3.5);
+  range.forEach((i,j)=>series.forEach(({key,values},k)=>{
+   const value=values[i], baseline=y(0), tip=y(value), top=Math.min(baseline,tip);
+   if(value===0)return;
+   const C=palette.category[key],coord=x(j)+(k===0?-bw-1:1);
+   context.beginPath();context.roundRect(coord,top,bw,Math.abs(baseline-tip),[3,3,2,2]);
+   context.fillStyle=key==='actual'?C:palette.axes.reference;context.fill();
+   if(key==='plan'){context.strokeStyle=C;context.lineWidth=1.2;context.setLineDash([3,3]);context.stroke();context.setLineDash([]);}
+  }));
+ } else {
+  for(const {key,values} of [...series].reverse()){
+   const color=palette.category[key];
+   context.strokeStyle=color;context.lineWidth=key==='actual'?2.4:1.75;
+   context.setLineDash(key==='actual'?[]:key==='plan'?[5,4]:[2,4]);
+   context.beginPath();let fresh=true;range.forEach((i,j)=>{
+    if(!Number.isFinite(values[i])){fresh=true;return;}
+    if(fresh){context.moveTo(x(j),y(values[i]));fresh=false;}else context.lineTo(x(j),y(values[i]));
+   });
+   context.stroke();context.setLineDash([]);
+   range.forEach((i,j)=>{
+    if(!Number.isFinite(values[i]))return;
+    context.beginPath();context.arc(x(j),y(values[i]),key==='actual'?3:2.1,0,Math.PI*2);
+    context.fillStyle=key==='actual'?color:palette.axes.point;context.fill();
+    if(key!=='actual')context.stroke();
+   });
+  }
+ }
+ canvas.setAttribute('aria-label',series.map(({name,values})=>name+': '+range.map(i=>months[i].name+(months[i].open?' al 18':'')+' '+money(values[i])).join(', ')).join('. '));
+}
+function draw(){
+ if(!ready)return;
+ drawForecastChart();
+ if(!focusedCategory)return;
+ const keysToSeries=(data,keys,transform)=>keys.map(([key,name])=>({key,name,values:transform(data[key])}));
+ const identity=(values)=>values;
+ const categorySeries=keysToSeries(focusedCategory.values,[['actual','Consuntivo'],['plan','Piano'],['prior','Anno precedente']],identity);
+ drawChart($('category-chart'),categorySeries,'line');
+}
+function render(){
+ if(!ready)return;
+ renderHeader();
+ renderForecastKpi();
+ renderForecastOverview();
+ renderCategory();
+ draw();
+}
+function selectView(next,month=controlState.month){
+ controlState.view=next;
+ controlState.month=month;
+ render();
+}
+function jumpToCategories(){
+ $('category-title').focus({preventScroll:true});
+ closeUp($('category-card'));
+}
+let savingBalance=false,drawerRequest=0;
+function renderLiquidity(){
+ const accounts=meta.balances||[],count=accounts.filter(a=>a.snapshot_date).length;
+ $('balance-now').textContent=exact(liquidity.current);
+ $('balance-estimate').textContent=exact(liquidity.estimate);
+ $('balance-plan').textContent=exact(liquidity.reference);
+ $('balance-difference').textContent=liquidity.difference===null?'Riferimento non disponibile':exact(liquidity.difference,true)+' rispetto al Piano';
+ $('balance-count').textContent=meta.balanceError||count+' saldi registrati su '+accounts.length;
+ $('balance-date').textContent='Situazione al '+dateLabel(meta.balanceToday)+' · ';
+ $('balance-current-label').textContent='Saldo al '+dateLabel(meta.balanceToday);
+ const closing=months.at(-1),end=dateLabel(closing.iso.slice(0,8)+String(closing.end).padStart(2,'0'));
+ $('balance-estimate-label').textContent='Stima al '+end;
+ $('balance-plan-label').textContent='Riferimento Piano al '+end;
+}
+function balanceForm(account){
+ return '<form class="balance-card" data-account-id="'+esc(account.account_id)+'"><div class="balance-card-header"><div><h3>'+esc([account.bank,account.account].filter(Boolean).join(' · ')||'Conto')+
+  '</h3><p class="balance-source" data-balance-source></p></div><div class="balance-current"><small>Saldo al '+esc(dateLabel(meta.balanceToday))+'</small><b data-balance-current></b></div></div>'+
+  '<div class="balance-fields"><label class="balance-field">Saldo rilevato (€)<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" required></label>'+
+  '<label class="balance-field">Data rilevazione<input name="observedOn" type="date" max="'+esc(meta.balanceToday)+'" required value="'+esc(meta.balanceToday)+'"></label>'+
+  '<button class="balance-save" type="submit">Salva saldo</button></div><p class="balance-feedback" data-balance-feedback role="status" aria-live="polite"></p></form>';
+}
+function refreshBalanceCard(form,account){
+ form.querySelector('[data-balance-source]').textContent=account.snapshot_date?'Registrato: '+exact(safeNumber(account.balance))+' al '+dateLabel(account.snapshot_date):'Saldo iniziale da registrare';
+ form.querySelector('[data-balance-current]').textContent=exact(safeNumber(account.calculated_balance));
+}
+function refreshDrawerTotals(){
+ $('drawer-balance-now').textContent=exact(liquidity.current);
+ $('drawer-balance-flows').textContent=exact(liquidity.flow,true);
+ $('drawer-balance-estimate').textContent=exact(liquidity.estimate);
+ $('drawer-balance-note').textContent=meta.balanceError||liquidity.reason||'';
+ for(const form of drawer.querySelectorAll('[data-account-id]')){
+  const account=meta.balances.find(row=>String(row.account_id)===form.dataset.accountId);
+  if(account)refreshBalanceCard(form,account);
+ }
+}
+function showAccounts(){
+ $('drawer-meta').textContent='Liquidità · '+dateLabel(meta.balanceToday);
+ $('drawer-title').textContent='Saldi dei conti';
+ $('drawer-body').innerHTML='<p class="balance-intro">Inserisci il saldo rilevato a fine giornata per ciascun conto.</p>'+
+  (meta.balances.map(balanceForm).join('')||'<p class="sub">Nessun conto disponibile nel perimetro del Piano.</p>')+
+  '<p class="balance-explain">Il saldo a oggi usa la rilevazione più recente e i movimenti importati dalla giornata successiva. La stima usa i flussi residui del Piano economico.</p>'+
+  '<div class="balance-totals"><div><span>Totale al '+esc(dateLabel(meta.balanceToday))+'</span><b id="drawer-balance-now"></b></div>'+
+  '<div><span>Flussi finanziari residui stimati dal Piano</span><b id="drawer-balance-flows"></b></div>'+
+  '<div><span>Liquidità stimata a fine Piano</span><b id="drawer-balance-estimate"></b></div></div><p class="sub" id="drawer-balance-note"></p>';
+ refreshDrawerTotals();
+}
+$('drawer-body').addEventListener('submit',async event=>{
+ const form=event.target;
+ if(!form.matches('[data-account-id]'))return;
+ event.preventDefault();
+ if(savingBalance)return;
+ const feedback=form.querySelector('[data-balance-feedback]');
+ const buttons=[...drawer.querySelectorAll('.balance-save')];
+ savingBalance=true;buttons.forEach(button=>button.disabled=true);
+ feedback.textContent='Salvataggio in corso…';feedback.classList.remove('is-error');
+ try{
+  const result=await bridge.saveBalance(form.dataset.accountId,form.elements.amount.value,form.elements.observedOn.value);
+  Object.assign(meta,result.meta);liquidity=result.liquidity;
+  renderLiquidity();
+  if(drawer.open&&drawer.dataset.kind==='account')refreshDrawerTotals();
+  feedback.textContent=result.message;
+ }catch(error){feedback.textContent=error.message||'Errore nel salvataggio del saldo.';feedback.classList.add('is-error')}
+ finally{savingBalance=false;buttons.forEach(button=>button.disabled=false)}
+});
+async function openDrawer(kind){
+ if(drawer.open)return;
+ trigger=document.activeElement;drawer.dataset.kind=kind;
+ if(kind==='account'){
+  showAccounts();drawer.showModal();return;
+ }
+ if(!focusedCategory||!focusedCategory.categoryId)return;
+ const dates=selected().filter(i=>!months[i].future);
+ if(!dates.length)return;
+ const row=focusedCategory;
+ $('drawer-meta').textContent='Movimenti · '+dateRange(dates);
+ $('drawer-title').textContent=row.name;$('drawer-body').textContent='Carico i movimenti…';
+ drawer.showModal();
+ const request=++drawerRequest;
+ try{
+  const result=await bridge.movements({id:row.categoryId,flow:row.flow,start:months[dates[0]].iso,end:nextMonth(months[dates.at(-1)].iso)});
+  if(request!==drawerRequest||!drawer.open||drawer.dataset.kind!=='moves')return;
+  const items=result.rows;
+  const expected=sum(row.values.actual,dates),delta=difference(safeNumber(result.total),expected);
+  $('drawer-body').innerHTML='<p class="balance-intro">'+items.length+' quote · Totale '+exact(safeNumber(result.total))+
+   (delta===null?'':Math.abs(delta)<=.02?' · Quadratura con il consuntivo':' · Scostamento dal consuntivo '+exact(delta,true))+'</p>'+
+   '<div class="ledger">'+items.map(item=>'<div><span><strong>'+esc(item.counterparty||'Senza controparte')+'</strong><small>'+
+    esc([item.date,item.description,item.bank,item.account].filter(Boolean).join(' · '))+'</small></span><strong>'+exact(safeNumber(item.amount))+'</strong></div>').join('')+'</div>';
+ }catch(error){
+  if(drawer.open&&drawer.dataset.kind==='moves'&&request===drawerRequest)$('drawer-body').textContent=error.message;
+ }
+}
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>selectView(button.dataset.view)));
+$('select-month').addEventListener('change',()=>selectView('month',Number($('select-month').value)));
+$('month-strip').addEventListener('click',event=>{
+ const button=event.target.closest('[data-month]');
+ if(button){selectView('month',Number(button.dataset.month));$('month-strip').querySelector('[aria-pressed=true]').focus({preventScroll:true});}
+});
+for(const key of ['metric','chart','flow','level']){
+ document.querySelectorAll('[data-'+key+']').forEach(button=>button.addEventListener('click',()=>{
+  controlState[key]=button.dataset[key];
+  if(key==='flow'||key==='level')controlState.parent='all';
+  render();
+ }));
+}
+$('parent-filter').addEventListener('change',()=>{
+ controlState.parent=$('parent-filter').value;
+ render();
+});
+$('category-head').addEventListener('click',event=>{
+ const button=event.target.closest('[data-sort]');
+ if(!button)return;
+ const field=button.dataset.sort;
+ controlState.order=controlState.sort===field?-controlState.order:field==='name'?1:-1;
+ controlState.sort=field;
+ render();
+ $('category-head').querySelector('[data-sort="'+field+'"]').focus({preventScroll:true});
+});
+$('category-body').addEventListener('click',event=>{
+ const button=event.target.closest('[data-category]');
+ if(!button)return;
+ controlState.category=button.dataset.category;
+ render();
+ $('category-body').querySelector('[data-category="'+CSS.escape(controlState.category)+'"]')?.focus({preventScroll:true});
+});
+$('drivers').addEventListener('click',event=>{
+ const button=event.target.closest('[data-driver]');
+ if(!button)return;
+ const row=allLeaves.find(item=>item.id===button.dataset.driver);
+ Object.assign(controlState,{flow:'expense',level:'L2',parent:row.group.id,category:row.id});
+ render();
+ jumpToCategories();
+});
+$('to-l2').addEventListener('click',()=>{
+ const group=focusedCategory.group;
+ const rows=group.items.map(row=>addTotals(row,selected())).sort((a,b)=>Math.abs(b.gapPlan)-Math.abs(a.gapPlan));
+ Object.assign(controlState,{level:'L2',parent:group.id,category:rows[0].id});
+ render();
+ $('parent-filter').focus({preventScroll:true});
+});
+$('to-moves').addEventListener('click',()=>openDrawer('moves'));
+$('account').addEventListener('click',()=>openDrawer('account'));
+$('open-table').addEventListener('click',jumpToCategories);
+drawer.querySelector('.close').addEventListener('click',()=>drawer.close());
+drawer.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
+
+const decisionLabels={
+ act:'Intervento prioritario',
+ attend:'Spesa necessaria · da approfondire',
+ cushion:'Margine potenziale',
+ monitor:'Da monitorare'
+};
+const decisionHeadings={act:'Intervenire',attend:'Approfondire',cushion:'Margine potenziale',monitor:'Monitorare'};
+
+function renderSignalAction(alert){
+ const {decision,row,total,kind}=alert;
+ if(decision==='cushion'){
+  return '<b>Margine storico potenziale · '+money(Math.abs(total))+'</b><span>Verifica gli impegni residui. Se il margine è confermato e disponibile nel Forecast corrente, puoi usarlo per compensare altre categorie o aggiornare la previsione.</span>';
+ }
+ if(decision==='monitor'){
+  return kind==='review'?'<b>Verifica il calendario della spesa</b><span>Controlla anticipi, posticipi e voci eccezionali prima di valutare un adeguamento del Forecast.</span>':
+   '<b>Segui il prossimo consuntivo</b><span>Valuta calendario e importi alla prossima chiusura del mese.</span>';
+ }
+ const guide=decision==='act'?'Riduci il ritmo di spesa':'Verifica cosa sta facendo salire la spesa';
+ if(alert.amount===null||!alert.months)return '<b>'+guide+'</b><span>Verifica i costi e gli impegni residui. La media di rientro richiede una stima completa del periodo.</span>';
+ if(alert.amount<0)return '<b>Disponibilità residua esaurita</b><span>Spesa e residuo stimato superano il Forecast di '+money(Math.abs(alert.amount))+'.</span>';
+ return '<b>'+guide+'</b><span><strong class="action-value">'+money(Math.floor(alert.amount/alert.months))+'/mese</strong> · media da tenere nei '+alert.months+' mesi ancora da iniziare, considerando il residuo del mese aperto.</span>';
+}
+function renderSignals(){
+ const list=$('signal-list');
+ const option=alerts.find(s=>s.row.id===alertId)||alerts[0];
+ const panel=document.querySelector('.signal-evidence');
+ panel.hidden=!option;
+ if(!option){list.textContent=trend.closed<3?'Servono almeno tre mesi chiusi.':!trend.baselines?'Manca una stima salvata prima dei mesi da valutare.':'Nessun andamento persistente nelle categorie confrontabili.';return;}
+ alertId=option.row.id;
+ list.innerHTML=Object.entries(decisionHeadings).map(([decision,label])=>{
+  const matches=alerts.filter(s=>s.decision===decision);
+  if(!matches.length)return '';
+  return '<div class="signal-group signal-'+decision+'"><h3>'+label+'</h3>'+matches.map(({row,kind,total,hits,window})=>{
+    const active=row.id===alertId;
+    const pattern=kind==='persistent'?'3 mesi consecutivi':kind==='trend'?hits+' su '+window.length+' mesi':kind==='review'?'Spesa programmata':'Scostamento ricorrente';
+    return '<button class="signal-row" type="button" data-alert="'+esc(row.id)+'" aria-pressed="'+active+'"><span><strong>'+esc(row.name)+'</strong><small>'+esc(row.group.name)+' · '+pattern+'</small></span><b>'+money(total,true)+'</b></button>';
+   }).join('')+'</div>';
+ }).join('');
+ const {row,decision,total,planned,window}=option;
+ const evidence=$('signal-name').closest('.signal-evidence');
+ evidence.dataset.decision=decision;
+ $('signal-status').textContent=decisionLabels[decision];
+ $('signal-name').textContent=row.name;
+ const pct=planned?' ('+percent(planned+total,planned)+')':'';
+ $('signal-description').textContent=dateRange(window.map(e=>e.i))+' · '+money(Math.abs(total))+' '+signLabel(total)+pct;
+ $('signal-months').innerHTML=window.map(e=>'<span class="'+(e.material&&decision!=='monitor'?'evidence-cell':'neutral')+'" title="'+months[e.i].name+' · Consuntivo '+money(e.actual)+' · Forecast di verifica '+money(e.prior)+'"><small>'+months[e.i].short+'</small><b>'+money(e.gap,true)+'</b></span>').join('');
+ $('signal-action').innerHTML=renderSignalAction(option);
+ $('signal-audit-rows').innerHTML=window.map(e=>'<tr><td>'+months[e.i].name+'</td><td>'+money(e.actual)+'</td><td>'+money(e.prior)+'</td><td>'+money(e.gap,true)+'</td></tr>').join('');
+}
+
+
+let alertId='';
+const signLabel=(n)=>n>0?'sopra Forecast':'sotto Forecast';
+function renderForecastKpi(){
+ const box=document.createElement('article');
+ box.className='card kpi forecast-kpi'; box.title='Stima tecnica: consuntivo dei mesi chiusi e forecast del periodo residuo';
+ box.innerHTML='<div class="kpi-label"><span class="tile" aria-hidden="true">→</span>Avanzo a fine Forecast</div><p class="money">'+money(endForecast,true)+'</p><p class="bench">Stima a '+esc(monthLabel(months.at(-1)))+' · Piano '+money(endPlan,true)+'</p>'+kpiStatus(endForecast,endPlan,'net');
+ $('kpis').firstElementChild.after(box);
+}
+const monthlyRag={threshold:.10,materiality:25,smallPlan:100};
+const signedRate=new Intl.NumberFormat('it-IT',{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
+function compareMonthlyNet(actual,plan){
+ if(!Number.isFinite(actual)||!Number.isFinite(plan))return {tone:'neutral',label:'Confronto non disponibile',change:'—'};
+ const delta=actual-plan;
+ const margin=Math.max(monthlyRag.materiality, Math.abs(plan)*monthlyRag.threshold);
+ const tone=delta>=margin?'rag-good':delta<=-margin?'rag-bad':'rag-watch';
+ const label=delta>=margin?'Meglio del Piano':delta<=-margin?'Peggio del Piano':'In linea con il Piano';
+ const change=Math.abs(plan)<monthlyRag.smallPlan?money(delta,true):signedRate.format(delta/Math.abs(plan));
+ return {tone,label,change};
+}
+const statusMarks={'rag-good':'✓','rag-watch':'≈','rag-bad':'!','neutral':'–'};
+function statusMark(tone){
+ const modifier=tone==='neutral'?'status-neutral':tone;
+ return '<i class="status-mark '+modifier+'" aria-hidden="true">'+statusMarks[tone]+'</i>';
+}
+function kpiStatus(actual,plan,metric){
+ const expense=metric==='expense';
+ const comparison=compareMonthlyNet(expense&&actual!==null?-actual:actual,expense&&plan!==null?-plan:plan);
+ const {tone}=comparison;
+ const delta=actual-plan;
+ const label=tone==='rag-bad'?(expense?'Spese sopra Piano':'Sotto Piano'):
+  tone==='rag-good'?(expense?'Spese sotto Piano':'Sopra Piano'):
+  tone==='rag-watch'?(delta===0?'In linea':'Entro tolleranza'):'Confronto non disponibile';
+ const modifier=tone==='neutral'?'status-neutral':tone;
+ const difference=tone!=='neutral'?'<span class="kpi-difference">'+money(delta,true)+' vs Piano</span>':'';
+ return '<div class="kpi-status"><span class="status-badge '+modifier+'">'+statusMark(tone)+'<span>'+label+'</span></span>'+difference+'</div>';
+}
+function renderMonthStrip(){
+ $('month-strip').innerHTML=horizonMonths.map((month,i)=>{
+  const selected=controlState.view==='month'&&controlState.month===i;
+  const monthLabel=month.name+' '+month.year;
+  if(month.future){
+   const value=money(horizon.net.forecast[i],true);
+   const label=monthLabel+' · Avanzo previsto '+value;
+   return '<span class="month-tile projection" aria-label="'+label+'" title="'+label+'"><span class="month-name">'+month.short+'</span><b>'+value+'</b><span class="month-gap">Stima</span></span>';
+  }
+  const actual=overview.net.actual[i],plan=overview.net.plan[i],status=compareMonthlyNet(actual,month.open?null:plan);
+  const date=month.open?' · consuntivo parziale':'';
+  const label=monthLabel+date+' · Avanzo '+money(actual,true)+' · Piano '+money(plan,true)+' · '+status.label+' ('+status.change+')';
+  return '<button class="month-tile '+status.tone+(month.open?' in-progress':'')+'" type="button" aria-pressed="'+selected+'" aria-label="'+label+'" title="'+label+'" data-month="'+i+'"><span class="month-name">'+month.short+(month.open?' ¹':'')+statusMark(status.tone)+'</span><b>'+money(actual,true)+'</b><span class="month-gap">'+(month.open?'Parziale':status.change)+'</span></button>';
+ }).join('');
+}
+
+
+function renderForecastOverview(){
+ const indicator=controlState.metric;
+ const cumulative=controlState.chart==='cumulative';
+ $('overview-caption').textContent=kpiTitles[indicator]+(cumulative?' da inizio Piano':' mese per mese')+' · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
+ renderMonthStrip();
+ $('chart-foot').textContent='¹ Mese aperto: consuntivo parziale, Piano e Forecast dell’intero mese. Gli scostamenti sono evidenziati sui mesi chiusi.';
+ const dates=comparable(selected());
+ $('driver-caption').textContent='Categorie L2 · '+dateRange(dates)+' · confronto con il Piano';
+ const results=allLeaves.filter(row=>row.flow==='expense').map(row=>addTotals(row,dates));
+ const ranking=(title,better)=>{
+  const ranked=results.filter(row=>better?row.gapPlan<0:row.gapPlan>0)
+   .sort((a,b)=>better?a.gapPlan-b.gapPlan:b.gapPlan-a.gapPlan).slice(0,5);
+  const items=ranked.map(row=>'<button class="driver '+(better?'fav':'')+'" type="button" data-driver="'+esc(row.id)+'" title="'+esc(row.group.name+' · '+row.name)+'"><span class="name">'+esc(row.name)+'</span><span class="amt">'+money(row.gapPlan,true)+'</span></button>').join('');
+  return '<section class="ranking '+(better?'is-better':'')+'"><h3>'+title+'</h3>'+(items||'<p class="ranking-empty">Nessuno scostamento</p>')+'</section>';
+ };
+ $('drivers').innerHTML=ranking('Peggiori 5',false)+ranking('Migliori 5',true);
+ const deficit=ranges.closed.filter(i=>overview.net.actual[i]<0).length;
+ const below=ranges.closed.filter(i=>difference(overview.net.actual[i],overview.net.plan[i])<0).length;
+ $('insight').innerHTML='<strong>Mesi chiusi del Piano · '+ranges.closed.length+'</strong><span>'+deficit+' mesi in disavanzo · '+below+' mesi sotto Piano</span>';
+}
+$('signal-list').addEventListener('click',event=>{
+ const button=event.target.closest('[data-alert]');
+ if(!button)return;
+ alertId=button.dataset.alert;
+ renderSignals();
+ $('signal-list').querySelector('[data-alert="'+CSS.escape(alertId)+'"]')?.focus({preventScroll:true});
+});
+
+
+function bandCuts(actual0,plan0,actual1,plan1){
+ const d0=actual0-plan0,d1=actual1-plan1;
+ const {threshold:r,materiality:m}=monthlyRag;
+ const equations=[[d0-m,d1-m],[d0+m,d1+m],[d0-r*plan0,d1-r*plan1],[d0+r*plan0,d1+r*plan1],[d0,d1]];
+ return [...new Set([0,...equations.map(([a,b])=>-a/(b-a)).filter(t=>t>0&&t<1),1])].sort((a,b)=>a-b);
+}
+const gapTone=(actual,plan,metric)=>!Number.isFinite(actual)||!Number.isFinite(plan)?'neutral':metric==='expense'?compareMonthlyNet(-actual,-plan).tone:compareMonthlyNet(actual,plan).tone;
+function drawForecastChart(){
+ const palette=chartPalette(),axis=palette.axes;
+ const canvas=$('chart'),rect=canvas.getBoundingClientRect();
+ const width=rect.width,height=rect.height;
+ if(!width||!height||!ready)return;
+ const scale=window.devicePixelRatio||1;
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+ const metric=controlState.metric, totals=horizon[metric],cumulative=controlState.chart==='cumulative';
+ const a=cumulative?prefix(totals.actual):totals.actual;
+ const p=cumulative?prefix(totals.plan):totals.plan;
+ const result=months.map((m,i)=>m.open||m.future?totals.forecast[i]:totals.actual[i]);
+ const f=cumulative?prefix(result):totals.forecast;
+ const {low,high,step}=chartBounds([...p,...a,...f].filter(Number.isFinite));
+ const left=width<410?49:53,right=width-5,top=10,bottom=height-22;
+ const gap=(right-left)/horizonMonths.length;
+ const x=i=>left+gap*(i+.5);
+ const y=value=>bottom-(value-low)/(high-low)*(bottom-top);
+ const selectedMonth=controlState.view==='month'?controlState.month:-1,firstFuture=last+1;
+ if(firstFuture<months.length){
+  ctx.fillStyle=axis.projected;ctx.fillRect(left+gap*firstFuture,top,gap*(months.length-firstFuture),bottom-top);
+ }
+ if(selectedMonth>=0){ctx.fillStyle=axis.selected;ctx.fillRect(x(selectedMonth)-gap/2,top,gap,bottom-top)}
+ ctx.font='10px Segoe UI, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';
+ for(let value=low;value<=high;value+=step){
+  const pos=y(value);ctx.beginPath();ctx.strokeStyle=value===0?axis.zero:axis.grid;ctx.lineWidth=1;
+  ctx.moveTo(left,pos);ctx.lineTo(right,pos);ctx.stroke();ctx.fillStyle=axis.text;ctx.fillText(money(value),left-5,pos);
+ }
+ ctx.textAlign='center';
+ horizonMonths.forEach((month,i)=>{
+  ctx.fillStyle=month.future||i===selectedMonth?axis.selectedText:axis.text;
+  ctx.fillText(month.short+(month.open?' ¹':''),x(i),bottom+13);
+ });
+ const colors=palette.main;
+ const line=(from,to,color,dash=[],size=1.5)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=size;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke();ctx.setLineDash([]);
+ };
+ const trace=(points,key)=>{
+  ctx.strokeStyle=colors[key];ctx.lineWidth=key==='plan'?1.5:2.3;
+  ctx.setLineDash(key==='plan'?[2,4]:key==='forecast'?[6,4]:[]);
+  ctx.beginPath();let fresh=true;
+  for(const [px,v] of points){
+   if(v===null){fresh=true;continue;}
+   if(fresh){ctx.moveTo(px,y(v));fresh=false;}else ctx.lineTo(px,y(v));
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  if(key!=='plan')for(const [px,v] of points)if(v!==null){
+   ctx.beginPath();ctx.arc(px,y(v),2.4,0,Math.PI*2);ctx.fillStyle=colors[key];ctx.fill();
+  }
+ };
+ if(cumulative){
+  const cutoff=Number(meta.balanceToday?.slice(8,10));
+  const ax=i=>months[i].open&&cutoff>0?x(i)-gap*(1-Math.min(1,cutoff/months[i].end)):x(i);
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  for(let i=0;i<ranges.closed.length-1;i++){
+   const [a0,a1,p0,p1]=[a[i],a[i+1],p[i],p[i+1]];
+   if(![a0,a1,p0,p1].every(Number.isFinite))continue;
+   const cuts=bandCuts(a0,p0,a1,p1);
+   cuts.slice(1).forEach((end,j)=>{
+    const start=cuts[j],mid=(start+end)/2;
+    const paint=palette.gap[gapTone(lerp(a0,a1,mid),lerp(p0,p1,mid),metric)];
+    const l=lerp(x(i),x(i+1),start),r=lerp(x(i),x(i+1),end);
+    ctx.beginPath();ctx.moveTo(l,y(lerp(a0,a1,start)));ctx.lineTo(r,y(lerp(a0,a1,end)));
+    ctx.lineTo(r,y(lerp(p0,p1,end)));ctx.lineTo(l,y(lerp(p0,p1,start)));ctx.closePath();ctx.fillStyle=paint.fill;ctx.fill();
+   });
+  }
+  trace(p.map((v,i)=>[x(i),v]),'plan');trace(a.map((v,i)=>[ax(i),v]),'actual');
+  const start=months.findIndex(m=>m.open||m.future);
+  if(start>=0)trace(f.map((v,i)=>[x(i),i<Math.max(0,start-1)?null:v]),'forecast');
+ }else{
+  const w=Math.min(25,gap*.47);
+  const bar=(start,end,center,width,color)=>{
+   if(!Number.isFinite(start)||!Number.isFinite(end))return;
+   const top=Math.min(y(start),y(end)),height=Math.abs(y(end)-y(start));
+   ctx.fillStyle=color;if(height)ctx.fillRect(center-width/2,top,width,height);
+  };
+  horizonMonths.forEach((month,i)=>{
+   const center=x(i),plan=p[i],value=a[i],forecast=f[i];
+   const drawMark=(v,color,dash=[],size=1.5)=>{if(v!==null)line([center-w/2-2,y(v)],[center+w/2+2,y(v)],color,dash,size)};
+   if(!month.future){
+    const paint=palette.gap[month.open?'neutral':gapTone(value,plan,metric)];
+    bar(0,value,center,w-4,colors.bar);
+    if(!month.open)bar(plan,value,center,w,paint.bar);
+    drawMark(value,paint.edge);
+   }else bar(0,forecast,center,w-4,colors.futureBar);
+   drawMark(plan,colors.plan,[3,2]);
+   if(month.open||month.future)drawMark(forecast,colors.forecast,[4,2],2);
+  });
+ }
+ canvas.setAttribute('aria-label',kpiTitles[metric]+' '+(cumulative?'cumulato':'mensile')+' · '+dateRange(displayedMonths)+'. Verde favorevole, giallo in tolleranza, rosso sfavorevole.');
+}
+$('go-signals').addEventListener('click',()=>{
+ $('signals-title').focus({preventScroll:true});
+ closeUp($('forecast-signals'));
+});
+
+const observer=new ResizeObserver(draw);
+observer.observe($('chart'));observer.observe($('category-chart'));
+let planNeeded=false;
+async function refresh(){
+ if(!bridge)return;
+ $('refresh').disabled=true;
+ if(!ready)$('load-message').textContent='Carico Controllo…';
+ try{
+  const result=await bridge.load();
+  if(result.needsPlan){
+   $('load-message').textContent='Approva un Piano continuo per iniziare il controllo.';
+   planNeeded=true;$('open-plan').textContent='Apri Piano e approvazione →';$('open-plan').hidden=false;return;
+  }
+  planNeeded=false;$('open-plan').hidden=true;$('load-state').hidden=true;$('dashboard').hidden=false;
+  loadData(result);
+ }catch(error){
+  if(ready){$('load-state').hidden=false;$('load-message').textContent='Aggiornamento non riuscito. '+(error.message||'Riprova.');}
+  else {$('load-message').textContent='Impossibile caricare il Controllo. '+(error.message||'Riprova.');$('open-plan').textContent='Riprova';planNeeded=false;$('open-plan').hidden=false;}
+ }finally{$('refresh').disabled=false}
+}
+$('refresh').addEventListener('click',refresh);
+$('open-plan').addEventListener('click',()=>planNeeded?bridge.openPlan():refresh());
+void refresh();
+
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
