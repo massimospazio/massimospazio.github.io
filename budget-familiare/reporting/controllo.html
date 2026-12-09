@@ -108,6 +108,11 @@ table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-he
 .ranking button.driver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;line-height:1.15;padding:6px 5px;margin-bottom:3px;min-height:27px;font-size:10px}
 .ranking .driver .name{display:block;overflow-wrap:anywhere;font-weight:600}
 .ranking .driver .amt{white-space:nowrap;font-size:10px}
+.ranking.open-ranking h3{color:var(--ink);background:var(--bg)}
+.ranking.open-ranking .driver{align-items:baseline}
+.ranking.open-ranking .driver .amt{color:var(--ink)}
+.ranking.open-ranking .driver.is-over .amt{color:var(--bad)}
+.ranking .driver-detail{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .ranking .ranking-empty{font-size:10px;color:var(--muted);padding:3px 5px}
 .signal-group{display:grid;gap:4px;margin-bottom:4px}
 .signal-group h3{margin:0;padding:2px 6px;font-size:11px;color:var(--signal-ink)}
@@ -152,7 +157,7 @@ html[data-theme=night] .hero .tile{background:#ffffff24;color:#fff}
 html[data-theme=night] .neutral{color:var(--muted);background:#26344c}
 html[data-theme=night] .driver:hover{background:#293b58;border-color:#4b6082}
 html[data-theme=night] :is(.signal-row,.focus-panel,.signal-evidence,.close){border-color:var(--line)}
-html[data-theme=night] .ranking h3{color:var(--bad);background:var(--bad-bg)}
+html[data-theme=night] .ranking:not(.open-ranking) h3{color:var(--bad);background:var(--bad-bg)}
 html[data-theme=night] .ranking.is-better h3{color:var(--good);background:var(--good-bg)}
 html[data-theme=night] .month-tile.neutral{background:#26344c;color:var(--muted)}
 html[data-theme=night] .month-tile.projection{background:#24324e;color:#b8c7ff;border-color:#455982}
@@ -256,7 +261,7 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 </style>
 </head>
 <body>
-<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.5</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
+<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.6</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
 <div class="frame" id="load-state" aria-live="polite"><p class="preamble" id="load-message">Carico Controllo…</p><button class="link" id="open-plan" type="button" hidden>Apri Piano e approvazione →</button></div>
 <main class="frame" id="dashboard" hidden>
 <section class="heading" aria-label="Piano e perimetro"><div><h1>Controllo</h1><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
@@ -915,23 +920,50 @@ function chartHistoryCaption(cumulative=false){
  const note=open?(controlState.view==='closed'?'¹ Mese in corso fuori dal consuntivo selezionato. ':'¹ Consuntivo del mese in corso parziale. '):'';
  return note+'Anno precedente · '+dateRange(displayedMonths,-1)+(cumulative?' · cumulato dallo stesso mese iniziale.':'.');
 }
+function rankOpenMonth(rows){
+ const spent=rows.filter(row=>row.actual>0).sort((a,b)=>{
+  const aOver=a.gapPlan>0,bOver=b.gapPlan>0;
+  if(aOver!==bOver)return aOver?-1:1;
+  return aOver?b.gapPlan-a.gapPlan:b.actual/b.plan-a.actual/a.plan||b.actual-a.actual;
+ });
+ const available=rows.filter(row=>row.gapPlan<0).sort((a,b)=>a.gapPlan-b.gapPlan);
+ return {spent:spent.slice(0,5),available:available.slice(0,5)};
+}
+function driverRanking(title,entries,style,empty){
+ const items=entries.map(({row,value,detail='',tone=''})=>'<button class="driver '+tone+'" type="button" data-driver="'+esc(row.id)+'" title="'+esc(row.group.name+' · '+row.name)+'"><span class="name">'+esc(row.name)+
+  (detail?'<small class="driver-detail">'+detail+'</small>':'')+'</span><span class="amt">'+value+'</span></button>').join('');
+ return '<section class="ranking '+style+'"><h3>'+title+'</h3>'+(items||'<p class="ranking-empty">'+empty+'</p>')+'</section>';
+}
+function renderSpendingRankings(){
+ const open=singleOpenMonth();
+ const dates=open?selected():comparable(selected());
+ const results=allLeaves.filter(row=>row.flow==='expense').map(row=>addTotals(row,dates,open)).filter(row=>row.gapPlan!==null);
+ if(open){
+  $('driver-caption').textContent='Categorie L2 · '+dateRange(dates)+' · consuntivo parziale vs Piano mensile. Il residuo può includere spese ancora attese.';
+  const {spent,available}=rankOpenMonth(results);
+  const detail=row=>money(row.actual)+' spesi · '+money(row.plan)+' a Piano';
+  const watches=spent.map(row=>({row,detail:detail(row),tone:row.gapPlan>0?'is-over':'',
+   value:row.gapPlan>0?exact(row.gapPlan,true):asPercent.format(row.actual/row.plan)}));
+  const margins=available.map(row=>({row,value:money(-row.gapPlan),detail:detail(row)}));
+  $('drivers').innerHTML=driverRanking('Sforamenti e budget più usati',watches,'open-ranking','Nessuna spesa confrontabile a Piano')+
+   driverRanking('Residui maggiori',margins,'open-ranking','Nessun residuo confrontabile');
+  return;
+ }
+ $('driver-caption').textContent=dates.length?'Categorie L2 · '+dateRange(dates)+' · '+(partialRange()?'solo mesi chiusi vs Piano':'confronto con il Piano'):'Nessun mese chiuso nel periodo selezionato.';
+ const ranking=(title,better)=>{
+  const ranked=results.filter(row=>better?row.gapPlan<0:row.gapPlan>0)
+   .sort((a,b)=>better?a.gapPlan-b.gapPlan:b.gapPlan-a.gapPlan).slice(0,5);
+  return driverRanking(title,ranked.map(row=>({row,value:money(row.gapPlan,true),tone:better?'fav':''})),better?'is-better':'','Nessuno scostamento');
+ };
+ $('drivers').innerHTML=ranking('Peggiori 5',false)+ranking('Migliori 5',true);
+}
 function renderOverview(){
  const indicator=controlState.metric;
  const cumulative=controlState.chart==='cumulative';
  $('overview-caption').textContent=kpiTitles[indicator]+(cumulative?' da inizio Piano':' mese per mese')+' · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
  renderMonthStrip();
  $('chart-foot').textContent=chartHistoryCaption(cumulative);
- const dates=comparable(selected());
- $('driver-caption').textContent=dates.length?'Categorie L2 · '+dateRange(dates)+' · '+(partialRange()?'solo mesi chiusi vs Piano':'confronto con il Piano'):
-  (singleOpenMonth()?'Per gli scostamenti del mese in corso, consulta il tabellone categorie.':'Nessun mese chiuso nel periodo selezionato.');
- const results=allLeaves.filter(row=>row.flow==='expense').map(row=>addTotals(row,dates));
- const ranking=(title,better)=>{
-  const ranked=results.filter(row=>better?row.gapPlan<0:row.gapPlan>0)
-   .sort((a,b)=>better?a.gapPlan-b.gapPlan:b.gapPlan-a.gapPlan).slice(0,5);
-  const items=ranked.map(row=>'<button class="driver '+(better?'fav':'')+'" type="button" data-driver="'+esc(row.id)+'" title="'+esc(row.group.name+' · '+row.name)+'"><span class="name">'+esc(row.name)+'</span><span class="amt">'+money(row.gapPlan,true)+'</span></button>').join('');
-  return '<section class="ranking '+(better?'is-better':'')+'"><h3>'+title+'</h3>'+(items||'<p class="ranking-empty">Nessuno scostamento</p>')+'</section>';
- };
- $('drivers').innerHTML=ranking('Peggiori 5',false)+ranking('Migliori 5',true);
+ renderSpendingRankings();
  const deficit=ranges.closed.filter(i=>overview.net.actual[i]<0).length;
  const below=ranges.closed.filter(i=>difference(overview.net.actual[i],overview.net.plan[i])<0).length;
  $('insight').innerHTML='<strong>Mesi chiusi del Piano · '+ranges.closed.length+'</strong><span>'+deficit+' mesi in disavanzo · '+below+' mesi sotto Piano</span>';
