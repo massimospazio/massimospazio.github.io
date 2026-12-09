@@ -57,12 +57,12 @@ table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-he
 <style>
 .kpis{grid-template-columns:1.04fr 1.14fr .88fr .88fr}
 .kpi{padding:16px 16px 15px}.kpi .money{font-size:35px}
-.forecast-kpi{background:#edf1ff;border-color:#cdd7f6}.forecast-kpi .kpi-label{color:#2c419f}.forecast-kpi .money{color:#243b9e}
+.projection-kpi{background:#edf1ff;border-color:#cdd7f6}.projection-kpi .kpi-label{color:#2c419f}.projection-kpi .money{color:#243b9e}
 .overview .legend i.plan{border-color:#728198;border-top-style:dotted}
-.overview .legend i.forecast{border-color:#4059bf;border-top-style:dashed}
+.overview .legend i.projection{border-color:#4059bf;border-top-style:dashed}
 .month-strip{grid-template-columns:repeat(12,minmax(46px,1fr))}
 .month-tile.projection{background:#e8edfe;color:#2d43ac;border-color:#dee6ff}
-.forecast-signals{margin-top:14px;scroll-margin-top:12px}
+.plan-signals{margin-top:14px;scroll-margin-top:12px}
 .signal-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .signal-grid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1.8fr);gap:14px;margin:12px 0 0}
 .signal-list{display:grid;gap:6px;align-content:start}
@@ -103,7 +103,7 @@ table td .comparison-pct{display:block;font-size:10px;color:var(--muted);line-he
 <style>
 .overview .legend i:first-child{border-top-color:#23485f}
 .overview .legend i.plan{border-top-color:#61718c}
-.overview .legend i.forecast{border-top-color:#4059bf}
+.overview .legend i.projection{border-top-color:#4059bf}
 #drivers.rankings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start;margin-top:12px}
 .ranking h3{margin:0 0 5px;padding:4px 5px;border-radius:6px;color:#933345;background:#fcebf0;font-size:11px}
 .ranking.is-better h3{color:#0a6550;background:#e4f6ed}
@@ -147,8 +147,8 @@ html[data-theme=night] .segments button[aria-pressed=true]{background:#354a72;co
 html[data-theme=night] .theme-switch button[aria-pressed=true]{background:#354a72;color:#f2f5ff;box-shadow:none}
 html[data-theme=night] .card{box-shadow:0 3px 8px #00000027}
 html[data-theme=night] .hero{background:linear-gradient(115deg,#273577,#384a8b);border-color:#5364a9;color:#fff}
-html[data-theme=night] .forecast-kpi{background:#222e51;border-color:#485b8b}
-html[data-theme=night] :is(.forecast-kpi .kpi-label,.forecast-kpi .money,.liquid .measure .estimate){color:#bfcaff}
+html[data-theme=night] .projection-kpi{background:#222e51;border-color:#485b8b}
+html[data-theme=night] :is(.projection-kpi .kpi-label,.projection-kpi .money,.liquid .measure .estimate){color:#bfcaff}
 html[data-theme=night] .tile{background:#324363;color:#b6c8ff}
 html[data-theme=night] .hero .tile{background:#ffffff24;color:#fff}
 html[data-theme=night] .neutral{color:var(--muted);background:#26344c}
@@ -171,7 +171,7 @@ html[data-theme=night] .rag-legend .rag-watch{background:#e5b35d}
 html[data-theme=night] .rag-legend .rag-bad{background:#f08da0}
 html[data-theme=night] .overview .legend span:first-child i{border-top-color:#cfe2fc}
 html[data-theme=night] .overview .legend i.plan{border-top-color:#a6b4cb}
-html[data-theme=night] .overview .legend i.forecast{border-top-color:#9cafff}
+html[data-theme=night] .overview .legend i.projection{border-top-color:#9cafff}
 html[data-theme=night] .focus-panel .legend i.plan{border-top-color:#a6baff}
 html[data-theme=night] :is(.signal-evidence,.focus-panel,.focus-kpis div,.drawer-head,.close){background:var(--surface-raised)}
 html[data-theme=night] .drawer-meta p{color:var(--muted)}
@@ -259,7 +259,7 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 </style>
 </head>
 <body>
-<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.3</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
+<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.4.4</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
 <div class="frame" id="load-state" aria-live="polite"><p class="preamble" id="load-message">Carico Controllo…</p><button class="link" id="open-plan" type="button" hidden>Apri Piano e approvazione →</button></div>
 <main class="frame" id="dashboard" hidden>
 <section class="heading" aria-label="Piano e perimetro"><div><h1>Controllo</h1><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
@@ -271,25 +271,25 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
  <div class="open-month-metrics" id="open-month-metrics"></div>
 </section>
 <div class="analysis overview">
-<section class="card section-card"><div class="chart-head"><div><h2>Andamento dei KPI</h2><p class="sub" id="overview-caption"></p></div><div class="chart-tools"><div class="segments compact" role="group" aria-label="Indicatore del grafico"><button type="button" data-metric="net">Avanzo</button><button type="button" data-metric="income">Entrate</button><button type="button" data-metric="expense">Uscite</button></div><div class="segments compact" role="group" aria-label="Aggregazione del grafico KPI"><button type="button" data-chart="monthly">Mensile</button><button type="button" data-chart="cumulative">Cumulato</button></div></div></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="forecast"></i>Forecast</span></div><canvas class="chart" id="chart" role="img"></canvas><div class="strip-heading"><strong>Avanzo mensile vs Piano</strong><div class="rag-legend" aria-label="Legenda del semaforo"><span><i class="status-mark rag-good" aria-hidden="true">✓</i>Meglio</span><span><i class="status-mark rag-watch" aria-hidden="true">≈</i>In tolleranza</span><span><i class="status-mark rag-bad" aria-hidden="true">!</i>Peggio</span></div></div>
+<section class="card section-card"><div class="chart-head"><div><h2>Andamento dei KPI</h2><p class="sub" id="overview-caption"></p></div><div class="chart-tools"><div class="segments compact" role="group" aria-label="Indicatore del grafico"><button type="button" data-metric="net">Avanzo</button><button type="button" data-metric="income">Entrate</button><button type="button" data-metric="expense">Uscite</button></div><div class="segments compact" role="group" aria-label="Aggregazione del grafico KPI"><button type="button" data-chart="monthly">Mensile</button><button type="button" data-chart="cumulative">Cumulato</button></div></div></div><div class="legend"><span><i></i>Consuntivo</span><span><i class="plan"></i>Piano</span><span><i class="projection"></i>Proiezione su Piano</span></div><canvas class="chart" id="chart" role="img"></canvas><div class="strip-heading"><strong>Avanzo mensile vs Piano</strong><div class="rag-legend" aria-label="Legenda del semaforo"><span><i class="status-mark rag-good" aria-hidden="true">✓</i>Meglio</span><span><i class="status-mark rag-watch" aria-hidden="true">≈</i>In tolleranza</span><span><i class="status-mark rag-bad" aria-hidden="true">!</i>Peggio</span></div></div>
 <div class="month-strip" id="month-strip" aria-label="Avanzo mensile. Seleziona un mese con consuntivo per aprire il dettaglio."></div><p class="chart-foot" id="chart-foot"></p><p class="chart-foot">Semaforo da ±10%, con scarto minimo di 25 €. Con Piano sotto 100 € in valore assoluto, lo scarto è mostrato in euro.</p></section>
 <section class="card section-card"><h2>Scostamenti di spesa</h2><p class="sub" id="driver-caption"></p><div class="rankings" id="drivers"></div><button class="link" id="open-table">Apri tabellone categorie <span aria-hidden="true">↓</span></button><div class="insight" id="insight"></div><button type="button" class="link" id="go-signals">Vedi segnali di tendenza ↓</button></section>
 </div>
-<section id="forecast-signals" class="card section-card forecast-signals" aria-labelledby="signals-title">
-<div class="signal-heading"><div><h2 id="signals-title" tabindex="-1">Segnali di tendenza</h2><p class="sub">Scostamenti L2 sui mesi chiusi rispetto alla stima disponibile all’approvazione</p></div><div class="scope" id="signal-cutoff"></div></div>
+<section id="plan-signals" class="card section-card plan-signals" aria-labelledby="signals-title">
+<div class="signal-heading"><div><h2 id="signals-title" tabindex="-1">Segnali di tendenza</h2><p class="sub">Scostamenti L2 sui mesi chiusi rispetto al Piano approvato</p></div><div class="scope" id="signal-cutoff"></div></div>
 <div class="signal-grid">
   <div id="signal-list" class="signal-list" aria-label="Categorie da verificare"></div>
   <div class="signal-evidence">
     <span id="signal-status" class="signal-tag"></span><h3 id="signal-name"></h3><p class="sub" id="signal-description"></p>
     <div id="signal-months" class="signal-months" aria-label="Scostamenti mensili"></div>
     <p id="signal-action" class="signal-action"></p>
-    <details class="month-data"><summary>Consuntivo e Forecast per mese</summary><div class="table-scroll"><table><thead><tr><th>Mese</th><th>Consuntivo</th><th>Forecast salvato</th><th>Δ Forecast</th></tr></thead><tbody id="signal-audit-rows"></tbody></table></div></details>
+    <details class="month-data"><summary>Consuntivo e Piano per mese</summary><div class="table-scroll"><table><thead><tr><th>Mese</th><th>Consuntivo</th><th>Piano approvato</th><th>Δ Piano</th></tr></thead><tbody id="signal-audit-rows"></tbody></table></div></details>
   </div>
 </div>
 <details class="method"><summary>Criteri dei segnali</summary><div>
-  <p><b>3 mesi consecutivi:</b> tre scostamenti rilevanti nella stessa direzione e saldo degli errori almeno pari al maggiore fra 100 € e il 10% del Forecast del trimestre.</p>
-  <p><b>Almeno 4 su 6 mesi:</b> quattro o più scostamenti rilevanti nella stessa direzione e saldo degli errori almeno pari al maggiore fra 150 € e il 10% del Forecast dei sei mesi.</p>
-  <p><b>Rilevanza mensile:</b> scostamento almeno pari al maggiore fra 25 € e il 12% del Forecast del mese. Valgono i mesi chiusi con dati e Forecast disponibili. Tre scostamenti consecutivi nella stessa direzione con almeno 25 € complessivi, sotto le soglie di revisione, restano da monitorare.</p>
+  <p><b>3 mesi consecutivi:</b> tre scostamenti rilevanti nella stessa direzione e somma degli scostamenti almeno pari al maggiore fra 100 € e il 10% del Piano del trimestre.</p>
+  <p><b>Almeno 4 su 6 mesi:</b> quattro o più scostamenti rilevanti nella stessa direzione e somma degli scostamenti almeno pari al maggiore fra 150 € e il 10% del Piano dei sei mesi.</p>
+  <p><b>Rilevanza mensile:</b> scostamento almeno pari al maggiore fra 25 € e il 12% del Piano del mese. Valgono i mesi chiusi con consuntivi e importi approvati disponibili. Tre scostamenti consecutivi nella stessa direzione con almeno 25 € complessivi, sotto le soglie di revisione, restano da monitorare.</p>
 </div></details>
 </section>
 
@@ -305,10 +305,10 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 <script>
 const bridge=window.parent===window?null:window.parent.BudgetControlV8;
 if(!bridge)window.location.replace('./?view=control');
-let months=[],horizonMonths=[],overview={},horizon={},categories={expense:[],income:[]},allLeaves=[],alerts=[];
-let ranges={today:[],closed:[]},displayedMonths=[],last=-1,endForecast=null,endPlan=null,meta={},trend={},liquidity={},scopeName='Massimo';
+let months=[],overview={},categories={expense:[],income:[]},allLeaves=[],alerts=[];
+let ranges={today:[],closed:[]},displayedMonths=[],last=-1,endProjection=null,endPlan=null,planRevision=null,meta={},trend={},liquidity={},scopeName='Massimo';
 let ready=false;
-const keys=['actual','plan','prior','forecast'];
+const keys=['actual','plan','prior'];
 const safeNumber=value=>value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
 const sumValues=values=>values.length&&values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
 const sum=(values,indices)=>sumValues(indices.map(i=>values[i]));
@@ -354,7 +354,8 @@ function groupsToSeries(items){
  return Object.fromEntries(keys.map(key=>[key,months.map((_,i)=>items.length?sumValues(items.map(item=>item.values[key][i])):0)]));
 }
 function loadData(payload){
- const {model}=payload;
+ const {model,projection}=payload;
+ planRevision=model.revision;
  const previous=months[controlState.month]?.iso;
  meta=payload.meta;liquidity=payload.liquidity;trend=payload.trend;scopeName=payload.scope;
  months=model.months.map(iso=>{
@@ -362,7 +363,6 @@ function loadData(payload){
   const name=longMonth.format(date);
   return {iso,year,number,short:shortMonth.format(date).replace('.',''),name:name[0].toUpperCase()+name.slice(1),end:monthDays(year,number),open:iso===model.current,future:iso>model.current};
  });
- horizonMonths=months;
  displayedMonths=months.map((_,i)=>i);
  ranges={today:displayedMonths.filter(i=>!months[i].future),closed:displayedMonths.filter(i=>!months[i].future&&!months[i].open)};
  last=ranges.today.at(-1)??-1;
@@ -377,7 +377,6 @@ function loadData(payload){
   group.items.push({id:row.id,categoryId:row.categoryId,name:row.name,group,flow,values:{
    actual:months.map(m=>m.future?null:safeNumber(row.months[m.iso]?.actual)),
    plan:months.map(m=>safeNumber(row.months[m.iso]?.plan)),
-   forecast:months.map(m=>{const cell=row.months[m.iso];return cell?.forecastKnown?safeNumber(cell.forecast):null}),
    prior:months.map(m=>{
     const prior=(m.year-1)+m.iso.slice(4);
     return m.future||m.open||!historicMonths.has(prior)?null:safeNumber(row.actualByMonth[prior]??0);
@@ -388,9 +387,9 @@ function loadData(payload){
  allLeaves=Object.values(categories).flatMap(rows=>rows.flatMap(group=>group.items));
  const byFlow=Object.fromEntries(Object.entries(categories).map(([flow,rows])=>[flow,groupsToSeries(rows.flatMap(g=>g.items))]));
  overview={...byFlow,net:Object.fromEntries(keys.map(key=>[key,months.map((_,i)=>difference(byFlow.income[key][i],byFlow.expense[key][i]))]))};
- horizon=overview;
+ for(const metric of Object.keys(overview))overview[metric].projection=projection[metric];
  endPlan=sum(overview.net.plan,displayedMonths);
- endForecast=sumValues(months.map((m,i)=>m.future||m.open?overview.net.forecast[i]:overview.net.actual[i]));
+ endProjection=sum(overview.net.projection,displayedMonths);
  alerts=trend.signals.flatMap(item=>{
   const row=allLeaves.find(r=>r.id===item.row.id);if(!row)return [];
   const window=item.items.map(e=>({i:months.findIndex(m=>m.iso===e.month),actual:e.actual,prior:e.expected,gap:e.gap,material:Math.abs(e.gap)>=Math.max(25,Math.abs(e.expected)*.12)})).filter(e=>e.i>=0);
@@ -399,7 +398,7 @@ function loadData(payload){
    kind:window.length===6?'trend':hits===3?'persistent':'review',hits,decision:item.classification==='check'?'attend':item.classification}];
  }).sort((a,b)=>Math.abs(b.total)-Math.abs(a.total));
  $('select-month').innerHTML=months.map((m,i)=>'<option value="'+i+'">'+esc(monthLabel(m))+(m.open?' · in corso':m.future?' · futuro':'')+'</option>').join('');
- $('plan-period').textContent='Piano approvato · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
+ $('plan-period').textContent='Piano V'+planRevision+' approvato · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
  $('control-scope').textContent='Perimetro · '+scopeName;
  $('signal-cutoff').textContent='Ultimo mese chiuso · '+monthLabel(months[ranges.closed.at(-1)]);
  ready=true;
@@ -420,11 +419,11 @@ function renderHeader(){
  '<span class="dot"></span><b>Mese in corso</b><span class="sep">·</span><span>'+(date?'Dati al '+esc(dateLabel(date)):'Consuntivo parziale')+'</span><details><summary>Confronto del mese in corso</summary><p>Il cumulato a oggi include i movimenti registrati nel mese aperto. Il Piano indica l’obiettivo dell’intero mese. I semafori del consuntivo usano i mesi chiusi.</p></details>':
  '<span class="dot"></span><b>'+(projection?'Mese futuro':single?'Mese chiuso':ranges.closed.length+' mesi chiusi')+'</b>';
  $('kpis').innerHTML=actualKpis.map(([metric,title,icon])=>{
-  const data=overview[metric],actual=sum(data[projection?'forecast':'actual'],dates),plan=sum(data.plan,dates);
+  const data=overview[metric],actual=sum(data[projection?'plan':'actual'],dates),plan=sum(data.plan,dates);
   const sign=metric==='net',base=comparable(dates),openMonth=partial&&single;
   const compareActual=partial?sum(data.actual,base):actual,comparePlan=partial?sum(data.plan,base):plan;
-  let ref=projection?'Forecast del mese · Piano '+money(plan,sign):'Piano approvato · '+money(plan,sign);
-  let status=kpiStatus(compareActual,comparePlan,metric);
+  let ref=projection?'Importo previsto dal Piano V'+planRevision:'Piano approvato · '+money(plan,sign);
+  let status=projection?'':kpiStatus(compareActual,comparePlan,metric);
   if(openMonth){
    ref='Piano intero mese · '+money(plan,sign);
    status=progressBadge(monthProgress(actual,plan,metric));
@@ -523,7 +522,7 @@ function renderCategory(){
 const fallbackThemes={
  day:{
   axes:{grid:'#e0e6f2',zero:'#bcc8df',text:'#526079',selectedText:'#3046af',selected:'#e7ebfa',projected:'#edf1fd',open:'#f0f3fb',point:'#fff',reference:'#e5e9ff'},
-  main:{actual:'#23485f',plan:'#61718c',forecast:'#4059bf',bar:'#a8b8c8',futureBar:'#a8b7ea'},
+  main:{actual:'#23485f',plan:'#61718c',projection:'#4059bf',bar:'#a8b8c8',futureBar:'#a8b7ea'},
   category:{actual:'#087b71',plan:'#596bce',prior:'#8b51a4'},
   gap:{
    'rag-good':{bar:'#258566',fill:'#a6dcbe',edge:'#14664e'},
@@ -534,7 +533,7 @@ const fallbackThemes={
  },
  night:{
   axes:{grid:'#33445f',zero:'#647896',text:'#b8c5da',selectedText:'#bfcaff',selected:'#293c5b',projected:'#212f4b',open:'#25354d',point:'#202e45',reference:'#3d527b'},
-  main:{actual:'#cfe2fc',plan:'#a6b4cb',forecast:'#9cafff',bar:'#637c98',futureBar:'#657bb7'},
+  main:{actual:'#cfe2fc',plan:'#a6b4cb',projection:'#9cafff',bar:'#637c98',futureBar:'#657bb7'},
   category:{actual:'#73d8bd',plan:'#a6baff',prior:'#dda8fa'},
   gap:{
    'rag-good':{bar:'#64c49e',fill:'#326955',edge:'#9be7ca'},
@@ -639,7 +638,7 @@ function drawChart(canvas,series,shape){
 }
 function draw(){
  if(!ready)return;
- drawForecastChart();
+ drawOverviewChart();
  if(!focusedCategory)return;
  const keysToSeries=(data,keys,transform)=>keys.map(([key,name])=>({key,name,values:transform(data[key])}));
  const identity=(values)=>values;
@@ -649,9 +648,9 @@ function draw(){
 function render(){
  if(!ready)return;
  renderHeader();
- renderForecastKpi();
+ renderClosingKpi();
  renderOpenMonth();
- renderForecastOverview();
+ renderOverview();
  renderCategory();
  draw();
 }
@@ -824,15 +823,15 @@ const decisionHeadings={act:'Intervenire',attend:'Approfondire',cushion:'Margine
 function renderSignalAction(alert){
  const {decision,row,total,kind}=alert;
  if(decision==='cushion'){
-  return '<b>Margine storico potenziale · '+money(Math.abs(total))+'</b><span>Verifica gli impegni residui. Se il margine è confermato e disponibile nel Forecast corrente, puoi usarlo per compensare altre categorie o aggiornare la previsione.</span>';
+  return '<b>Margine storico potenziale · '+money(Math.abs(total))+'</b><span>Verifica gli impegni residui. Se il margine è confermato e disponibile nel budget residuo, puoi usarlo per compensare altre categorie o rivedere il Piano.</span>';
  }
  if(decision==='monitor'){
-  return kind==='review'?'<b>Verifica il calendario della spesa</b><span>Controlla anticipi, posticipi e voci eccezionali prima di valutare un adeguamento del Forecast.</span>':
+  return kind==='review'?'<b>Verifica il calendario della spesa</b><span>Controlla anticipi, posticipi e voci eccezionali prima di valutare un adeguamento del Piano.</span>':
    '<b>Segui il prossimo consuntivo</b><span>Valuta calendario e importi alla prossima chiusura del mese.</span>';
  }
  const guide=decision==='act'?'Riduci il ritmo di spesa':'Verifica cosa sta facendo salire la spesa';
- if(alert.amount===null||!alert.months)return '<b>'+guide+'</b><span>Verifica i costi e gli impegni residui. La media di rientro richiede una stima completa del periodo.</span>';
- if(alert.amount<0)return '<b>Disponibilità residua esaurita</b><span>Spesa e residuo stimato superano il Forecast di '+money(Math.abs(alert.amount))+'.</span>';
+ if(alert.amount===null||!alert.months)return '<b>'+guide+'</b><span>Verifica i costi e gli impegni residui. La media di rientro richiede un Piano completo per il periodo.</span>';
+ if(alert.amount<0)return '<b>Disponibilità residua esaurita</b><span>Spesa e residuo del mese in corso superano il Piano di '+money(Math.abs(alert.amount))+'.</span>';
  return '<b>'+guide+'</b><span><strong class="action-value">'+money(Math.floor(alert.amount/alert.months))+'/mese</strong> · media da tenere nei '+alert.months+' mesi ancora da iniziare, considerando il residuo del mese aperto.</span>';
 }
 function renderSignals(){
@@ -840,7 +839,7 @@ function renderSignals(){
  const option=alerts.find(s=>s.row.id===alertId)||alerts[0];
  const panel=document.querySelector('.signal-evidence');
  panel.hidden=!option;
- if(!option){list.textContent=trend.closed<3?'Servono almeno tre mesi chiusi.':!trend.baselines?'Manca una stima salvata prima dei mesi da valutare.':'Nessun andamento persistente nelle categorie confrontabili.';return;}
+ if(!option){list.textContent=trend.closed<3?'Servono almeno tre mesi chiusi.':!trend.baselines?'Mancano importi a Piano per i mesi da valutare.':'Nessun andamento persistente nelle categorie confrontabili.';return;}
  alertId=option.row.id;
  list.innerHTML=Object.entries(decisionHeadings).map(([decision,label])=>{
   const matches=alerts.filter(s=>s.decision===decision);
@@ -858,18 +857,18 @@ function renderSignals(){
  $('signal-name').textContent=row.name;
  const pct=planned?' ('+percent(planned+total,planned)+')':'';
  $('signal-description').textContent=dateRange(window.map(e=>e.i))+' · '+money(Math.abs(total))+' '+signLabel(total)+pct;
- $('signal-months').innerHTML=window.map(e=>'<span class="'+(e.material&&decision!=='monitor'?'evidence-cell':'neutral')+'" title="'+months[e.i].name+' · Consuntivo '+money(e.actual)+' · Forecast di verifica '+money(e.prior)+'"><small>'+months[e.i].short+'</small><b>'+money(e.gap,true)+'</b></span>').join('');
+ $('signal-months').innerHTML=window.map(e=>'<span class="'+(e.material&&decision!=='monitor'?'evidence-cell':'neutral')+'" title="'+months[e.i].name+' · Consuntivo '+money(e.actual)+' · Piano approvato '+money(e.prior)+'"><small>'+months[e.i].short+'</small><b>'+money(e.gap,true)+'</b></span>').join('');
  $('signal-action').innerHTML=renderSignalAction(option);
  $('signal-audit-rows').innerHTML=window.map(e=>'<tr><td>'+months[e.i].name+'</td><td>'+money(e.actual)+'</td><td>'+money(e.prior)+'</td><td>'+money(e.gap,true)+'</td></tr>').join('');
 }
 
 
 let alertId='';
-const signLabel=(n)=>n>0?'sopra Forecast':'sotto Forecast';
-function renderForecastKpi(){
+const signLabel=(n)=>n>0?'sopra Piano':'sotto Piano';
+function renderClosingKpi(){
  const box=document.createElement('article');
- box.className='card kpi forecast-kpi'; box.title='Stima tecnica: consuntivo dei mesi chiusi e forecast del periodo residuo';
- box.innerHTML='<div class="kpi-label"><span class="tile" aria-hidden="true">→</span>Avanzo a fine Forecast</div><p class="money">'+money(endForecast,true)+'</p><p class="bench">Stima a '+esc(monthLabel(months.at(-1)))+' · Piano '+money(endPlan,true)+'</p>'+kpiStatus(endForecast,endPlan,'net');
+ box.className='card kpi projection-kpi'; box.title='Consuntivi dei mesi chiusi, chiusura del mese in corso stimata dal Piano e dai movimenti registrati, importi approvati per i mesi futuri.';
+ box.innerHTML='<div class="kpi-label"><span class="tile" aria-hidden="true">→</span>Avanzo previsto a fine periodo</div><p class="money">'+money(endProjection,true)+'</p><p class="bench">Stima a '+esc(monthLabel(months.at(-1)))+' · Piano V'+planRevision+' '+money(endPlan,true)+'</p>'+kpiStatus(endProjection,endPlan,'net');
  $('kpis').firstElementChild.after(box);
 }
 const monthlyRag={threshold:.10,materiality:25,smallPlan:100};
@@ -901,13 +900,13 @@ function kpiStatus(actual,plan,metric){
  return '<div class="kpi-status"><span class="status-badge '+modifier+'">'+statusMark(tone)+'<span>'+label+'</span></span>'+difference+'</div>';
 }
 function renderMonthStrip(){
- $('month-strip').innerHTML=horizonMonths.map((month,i)=>{
+ $('month-strip').innerHTML=months.map((month,i)=>{
   const selected=controlState.view==='month'&&controlState.month===i;
   const monthLabel=month.name+' '+month.year;
   if(month.future){
-   const value=money(horizon.net.forecast[i],true);
-   const label=monthLabel+' · Avanzo previsto '+value;
-   return '<span class="month-tile projection" aria-label="'+label+'" title="'+label+'"><span class="month-name">'+month.short+'</span><b>'+value+'</b><span class="month-gap">Stima</span></span>';
+   const value=money(overview.net.plan[i],true);
+   const label=monthLabel+' · Avanzo a Piano '+value;
+   return '<span class="month-tile projection" aria-label="'+label+'" title="'+label+'"><span class="month-name">'+month.short+'</span><b>'+value+'</b><span class="month-gap">Piano</span></span>';
   }
   const actual=overview.net.actual[i],plan=overview.net.plan[i],status=compareMonthlyNet(actual,month.open?null:plan);
   const date=month.open?' · consuntivo parziale':'';
@@ -917,12 +916,12 @@ function renderMonthStrip(){
 }
 
 
-function renderForecastOverview(){
+function renderOverview(){
  const indicator=controlState.metric;
  const cumulative=controlState.chart==='cumulative';
  $('overview-caption').textContent=kpiTitles[indicator]+(cumulative?' da inizio Piano':' mese per mese')+' · '+monthLabel(months[0])+' – '+monthLabel(months.at(-1));
  renderMonthStrip();
- $('chart-foot').textContent='¹ Mese aperto: consuntivo parziale, Piano e Forecast dell’intero mese. Gli scostamenti sono evidenziati sui mesi chiusi.';
+ $('chart-foot').textContent='¹ Mese aperto: la proiezione usa, per ogni voce, il maggiore tra importo approvato e totale già registrato. I mesi futuri seguono il Piano.';
  const dates=comparable(selected());
  $('driver-caption').textContent=dates.length?'Categorie L2 · '+dateRange(dates)+' · '+(partialRange()?'solo mesi chiusi vs Piano':'confronto con il Piano'):
   (singleOpenMonth()?'Per gli scostamenti del mese in corso, consulta il tabellone categorie.':'Nessun mese chiuso nel periodo selezionato.');
@@ -954,7 +953,7 @@ function bandCuts(actual0,plan0,actual1,plan1){
  return [...new Set([0,...equations.map(([a,b])=>-a/(b-a)).filter(t=>t>0&&t<1),1])].sort((a,b)=>a-b);
 }
 const gapTone=(actual,plan,metric)=>!Number.isFinite(actual)||!Number.isFinite(plan)?'neutral':metric==='expense'?compareMonthlyNet(-actual,-plan).tone:compareMonthlyNet(actual,plan).tone;
-function drawForecastChart(){
+function drawOverviewChart(){
  const palette=chartPalette(),axis=palette.axes;
  const canvas=$('chart'),rect=canvas.getBoundingClientRect();
  const width=rect.width,height=rect.height;
@@ -962,14 +961,13 @@ function drawForecastChart(){
  const scale=window.devicePixelRatio||1;
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
- const metric=controlState.metric, totals=horizon[metric],cumulative=controlState.chart==='cumulative';
+ const metric=controlState.metric, totals=overview[metric],cumulative=controlState.chart==='cumulative';
  const a=cumulative?prefix(totals.actual):totals.actual;
  const p=cumulative?prefix(totals.plan):totals.plan;
- const result=months.map((m,i)=>m.open||m.future?totals.forecast[i]:totals.actual[i]);
- const f=cumulative?prefix(result):totals.forecast;
- const {low,high,step}=chartBounds([...p,...a,...f].filter(Number.isFinite));
+ const projected=cumulative?prefix(totals.projection):totals.projection;
+ const {low,high,step}=chartBounds([...p,...a,...projected].filter(Number.isFinite));
  const left=width<410?49:53,right=width-5,top=10,bottom=height-22;
- const gap=(right-left)/horizonMonths.length;
+ const gap=(right-left)/months.length;
  const x=i=>left+gap*(i+.5);
  const y=value=>bottom-(value-low)/(high-low)*(bottom-top);
  const selectedMonth=controlState.view==='month'?controlState.month:-1,firstFuture=last+1;
@@ -983,7 +981,7 @@ function drawForecastChart(){
   ctx.moveTo(left,pos);ctx.lineTo(right,pos);ctx.stroke();ctx.fillStyle=axis.text;ctx.fillText(money(value),left-5,pos);
  }
  ctx.textAlign='center';
- horizonMonths.forEach((month,i)=>{
+ months.forEach((month,i)=>{
   ctx.fillStyle=month.future||i===selectedMonth?axis.selectedText:axis.text;
   ctx.fillText(month.short+(month.open?' ¹':''),x(i),bottom+13);
  });
@@ -993,7 +991,7 @@ function drawForecastChart(){
  };
  const trace=(points,key)=>{
   ctx.strokeStyle=colors[key];ctx.lineWidth=key==='plan'?1.5:2.3;
-  ctx.setLineDash(key==='plan'?[2,4]:key==='forecast'?[6,4]:[]);
+  ctx.setLineDash(key==='plan'?[2,4]:key==='projection'?[6,4]:[]);
   ctx.beginPath();let fresh=true;
   for(const [px,v] of points){
    if(v===null){fresh=true;continue;}
@@ -1022,7 +1020,7 @@ function drawForecastChart(){
   }
   trace(p.map((v,i)=>[x(i),v]),'plan');trace(a.map((v,i)=>[ax(i),v]),'actual');
   const start=months.findIndex(m=>m.open||m.future);
-  if(start>=0)trace(f.map((v,i)=>[x(i),i<Math.max(0,start-1)?null:v]),'forecast');
+  if(start>=0)trace(projected.map((v,i)=>[x(i),i<Math.max(0,start-1)?null:v]),'projection');
  }else{
   const w=Math.min(25,gap*.47);
   const bar=(start,end,center,width,color)=>{
@@ -1030,24 +1028,24 @@ function drawForecastChart(){
    const top=Math.min(y(start),y(end)),height=Math.abs(y(end)-y(start));
    ctx.fillStyle=color;if(height)ctx.fillRect(center-width/2,top,width,height);
   };
-  horizonMonths.forEach((month,i)=>{
-   const center=x(i),plan=p[i],value=a[i],forecast=f[i];
+  months.forEach((month,i)=>{
+   const center=x(i),plan=p[i],value=a[i];
    const drawMark=(v,color,dash=[],size=1.5)=>{if(v!==null)line([center-w/2-2,y(v)],[center+w/2+2,y(v)],color,dash,size)};
    if(!month.future){
     const paint=palette.gap[month.open?'neutral':gapTone(value,plan,metric)];
     bar(0,value,center,w-4,colors.bar);
     if(!month.open)bar(plan,value,center,w,paint.bar);
     drawMark(value,paint.edge);
-   }else bar(0,forecast,center,w-4,colors.futureBar);
+   }else bar(0,plan,center,w-4,colors.futureBar);
    drawMark(plan,colors.plan,[3,2]);
-   if(month.open||month.future)drawMark(forecast,colors.forecast,[4,2],2);
+   if(month.open&&projected[i]!==plan)drawMark(projected[i],colors.projection,[4,2],2);
   });
  }
  canvas.setAttribute('aria-label',kpiTitles[metric]+' '+(cumulative?'cumulato':'mensile')+' · '+dateRange(displayedMonths)+'. Verde favorevole, giallo in tolleranza, rosso sfavorevole.');
 }
 $('go-signals').addEventListener('click',()=>{
  $('signals-title').focus({preventScroll:true});
- closeUp($('forecast-signals'));
+ closeUp($('plan-signals'));
 });
 
 const observer=new ResizeObserver(draw);

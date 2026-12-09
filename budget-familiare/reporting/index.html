@@ -9,14 +9,14 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.4.3-20261209"></script>
+<script src="../shared/app-config.js?v=74.4.4-20261209"></script>
 <link rel="stylesheet" href="../shared/perspectives.css?v=74.3.37-20261028">
 <script src="../shared/perspectives.js?v=74.3.37-20261028"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/approved-plan.css?v=74.3.37-20261028">
-<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.3-20261209">
+<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.4-20261209">
 <link rel="stylesheet" href="../shared/scenario-strategy.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/scenario-uncertainty.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/baseline-uncertainty.css?v=74.3.37-20261028">
@@ -2429,9 +2429,9 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
         </div>
       </div>
       <div id="processContextControl" class="process-context hidden">
-        <div class="process-context-copy"><span>Fase 5 · GOVERNARE</span><strong>Controllo</strong><small>Confrontare Actual, Plan e Forecast e intervenire solo sulle eccezioni.</small></div>
+        <div class="process-context-copy"><span>Fase 5 · GOVERNARE</span><strong>Controllo</strong><small>Confrontare il consuntivo con l’ultimo Piano approvato.</small></div>
         <div class="tabs process-subnav">
-          <button class="tab planned" type="button" data-process-feature="rolling-forecast" data-feature-phase="control">Rolling Forecast <span class="soon">V73.30.3</span></button>
+          <button class="tab planned" type="button" data-process-feature="rolling-forecast" data-feature-phase="control">Revisioni del Piano <span class="soon">V73.30.3</span></button>
           <button class="tab" type="button" data-process-route="control" data-process-feature="monthly-cockpit">Cockpit mensile <span class="soon">operativo</span></button>
           <button class="tab planned" type="button" data-process-feature="recovery" data-feature-phase="control">Piano di rientro <span class="soon">V74.1</span></button>
           <button class="tab planned" type="button" data-process-feature="review-snapshot" data-feature-phase="control">Review &amp; snapshot <span class="soon">V74.0</span></button>
@@ -3058,8 +3058,8 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.4.3-20261209"></script>
-<script src="../shared/monthly-control.js?v=74.4.3-20261209"></script>
+<script src="../shared/single-plan-board.js?v=74.4.4-20261209"></script>
+<script src="../shared/monthly-control.js?v=74.4.4-20261209"></script>
 <script>
 const sb=window.appSupabase;
 if(typeof Chart!=="undefined"){
@@ -8110,8 +8110,8 @@ const PROCESS_ROADMAP={
     {key:"annual-plan",label:"Piano annuale",release:"V73.30.2",description:"Plan annuale con Baseline di riferimento, target e phasing mensile."},
     {key:"finalize-plan",label:"Finalizzazione & versioni",release:"V73.33",description:"Approvare il Plan V1, congelarlo e gestire eventuali versioni successive senza riscrivere la storia."}
   ]},
-  control:{no:"5",macro:"GOVERNARE",title:"Controllo",release:"V73.30.3 → V74.2",description:"Governare l'anno confrontando Actual, Plan e Rolling Forecast e intervenendo sulle eccezioni.",features:[
-    {key:"rolling-forecast",label:"Rolling Forecast",release:"V73.30.3",description:"Actual mesi chiusi + residuo del mese corrente + previsione aggiornata dei mesi futuri."},
+  control:{no:"5",macro:"GOVERNARE",title:"Controllo",release:"V73.30.3 → V74.2",description:"Confrontare il consuntivo con l’ultimo Piano approvato e intervenire sugli scostamenti.",features:[
+    {key:"rolling-forecast",label:"Revisioni del Piano",release:"V74.4.4",description:"Il Controllo usa gli importi dell’ultimo Piano approvato. Le revisioni mantengono gli importi dei mesi chiusi."},
     {key:"monthly-cockpit",label:"Cockpit mensile",release:"V74.0",description:"Poche metriche operative: Plan-to-date, Actual, Forecast a fine mese, residuo e priorità."},
     {key:"recovery",label:"Piano di rientro",release:"V74.1",description:"Redistribuire temporaneamente il futuro per recuperare un target annuale a rischio senza modificare il Plan."},
     {key:"review-snapshot",label:"Review & snapshot",release:"V74.0",description:"Review mensile guidata e snapshot ufficiale del Forecast."}
@@ -9548,7 +9548,7 @@ async function loadBudgetControlFrame(){
   const engine=window.BudgetFamilyMonthlyControl;
   const model=engine.buildControl(budgetControlApproved,{expense,income},meta);
   if(model.error)throw new Error(model.error);
-  budgetControlPayload={model,meta,trend:engine.cockpitTrend(model),scope:"Massimo",liquidity:controlFrameFinance(model,meta)};
+  budgetControlPayload={model,meta,projection:engine.approvedPlanProjection(model),trend:engine.cockpitTrend(model),scope:"Massimo",liquidity:controlFrameFinance(model,meta)};
   return budgetControlPayload;
  })();
  try{return await budgetControlRequest}finally{budgetControlRequest=null;}
@@ -9597,7 +9597,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.3-20261209"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.4-20261209"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
