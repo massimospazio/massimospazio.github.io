@@ -9,14 +9,14 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.4.1-20261209"></script>
+<script src="../shared/app-config.js?v=74.4.2-20261209"></script>
 <link rel="stylesheet" href="../shared/perspectives.css?v=74.3.37-20261028">
 <script src="../shared/perspectives.js?v=74.3.37-20261028"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/approved-plan.css?v=74.3.37-20261028">
-<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.1-20261209">
+<link rel="stylesheet" href="../shared/monthly-control.css?v=74.4.2-20261209">
 <link rel="stylesheet" href="../shared/scenario-strategy.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/scenario-uncertainty.css?v=74.3.37-20261028">
 <link rel="stylesheet" href="../shared/baseline-uncertainty.css?v=74.3.37-20261028">
@@ -2327,7 +2327,31 @@ body{font-size:16px;line-height:1.5}
 }
 
 </style>
-<style>.historical-cash-lens{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.historical-cash-lens button{border:1px solid #94a3b8;border-radius:7px;padding:8px 12px;background:transparent;color:inherit;cursor:pointer}.historical-cash-lens button.active{background:#164e85;color:white;font-weight:700}</style><style>.bf-control-v8-frame{position:fixed;inset:0;z-index:10000;width:100%;height:100dvh;border:0;background:#f4f6fb}body:has(#budgetControlView:not(.hidden) .bf-control-v8-frame){overflow:hidden}</style>
+<style>.historical-cash-lens{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.historical-cash-lens button{border:1px solid #94a3b8;border-radius:7px;padding:8px 12px;background:transparent;color:inherit;cursor:pointer}.historical-cash-lens button.active{background:#164e85;color:white;font-weight:700}</style><style id="control-navigation-layout">
+body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v8-frame){overflow:hidden}
+body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v8-frame) > .wrap{max-width:none;padding:0}
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame){display:flex;flex-direction:column;height:100dvh}
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) > .top,
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-overline,
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) #processContextControl{display:none}
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-shell{
+ flex:none;width:min(calc(100% - 32px),1312px);margin:8px auto;padding:6px;box-shadow:none
+}
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-nav{
+ grid-template-columns:repeat(6,minmax(0,1fr));padding:2px;gap:6px
+}
+#appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-step{min-height:44px;padding:5px 8px}
+#budgetControlView:has(> .bf-control-v8-frame){flex:1;min-height:0;padding:0}
+.bf-control-v8-frame{display:block;width:100%;height:100%;border:0;background:#f4f6fb}
+@media(max-width:900px){
+ #appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-copy small{display:none}
+}
+@media(max-width:520px){
+ #appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-shell{width:calc(100% - 16px);margin:4px auto;padding:4px}
+ #appView:has(> #budgetControlView:not(.hidden) > .bf-control-v8-frame) .process-step .process-no{display:none}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -2347,14 +2371,14 @@ body{font-size:16px;line-height:1.5}
     </div>
     <div class="process-shell" aria-label="Percorso di gestione del budget">
       <div class="process-overline"><strong>Percorso budget</strong><span>Tutte le fasi sono esplorabili: ciò che non esiste ancora apre la roadmap contestuale.</span></div>
-      <div class="process-nav">
+      <nav class="process-nav" aria-label="Sezioni del budget">
         <a class="process-step" href="../?tab=overview"><span class="process-no">1</span><span class="process-copy"><strong>Dati affidabili</strong><small>operativa</small></span></a>
         <button class="process-step active" type="button" data-process-phase="where" data-process-route="flow"><span class="process-no">2</span><span class="process-copy"><strong>Dove siamo</strong><small>operativa</small></span></button>
         <button class="process-step future" type="button" data-process-phase="goals" data-process-roadmap="goals"><span class="process-no">3</span><span class="process-copy"><strong>Obiettivi</strong><small>roadmap · V73.31</small></span></button>
         <button class="process-step partial" type="button" data-process-phase="strategy" data-process-route="simulator"><span class="process-no">4</span><span class="process-copy"><strong>Strategia e Piano</strong><small>simula · approva</small></span></button>
         <button class="process-step partial" type="button" data-process-phase="control" data-process-route="control"><span class="process-no">5</span><span class="process-copy"><strong>Controllo</strong><small>cockpit mensile · V74.0</small></span></button>
         <button class="process-step future" type="button" data-process-phase="learning" data-process-roadmap="learning"><span class="process-no">6</span><span class="process-copy"><strong>Apprendimento</strong><small>roadmap · V74.3</small></span></button>
-      </div>
+      </nav>
       <div id="processContextWhere" class="process-context">
         <div class="process-context-copy"><span>Fase 2</span><strong>Dove siamo</strong><small>Ogni voce risponde a una domanda diversa sullo stato della famiglia.</small></div>
         <nav class="tabs process-subnav" aria-label="Viste di Dove siamo">
@@ -3034,8 +3058,8 @@ body{font-size:16px;line-height:1.5}
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.4.1-20261209"></script>
-<script src="../shared/monthly-control.js?v=74.4.1-20261209"></script>
+<script src="../shared/single-plan-board.js?v=74.4.2-20261209"></script>
+<script src="../shared/monthly-control.js?v=74.4.2-20261209"></script>
 <script>
 const sb=window.appSupabase;
 if(typeof Chart!=="undefined"){
@@ -9573,7 +9597,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.1-20261209"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.4.2-20261209"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
