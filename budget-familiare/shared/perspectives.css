@@ -21,3 +21,53 @@
 .bf-scope-flow-detail>p{font-size:11px;line-height:1.45;margin:5px 2px 0}
 @media(max-width:880px){.bf-sp-bar{position:static}.bf-sp-context{text-align:left}.bf-scope-flow-subrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.bf-sp-switch{width:100%}.bf-sp-switch button{flex:1;padding:9px 6px}.bf-scope-flow-subrow{grid-template-columns:1fr}}
+
+/* Common navigation. Page-specific styles and the control iframe keep their own layout. */
+body.bfn-installed{--bf-rail:246px;--bf-nav-ink:#202945}
+body.bfn-installed.bfn-compact{--bf-rail:68px}
+body.bfn-installed:has(.bfn-host:not(.hidden)),body.bfn-host{padding-inline-start:var(--bf-rail)}
+.bfn-host>.top,.bfn-host>[data-bf-perspective-header]{display:none!important}
+.bfn-host .process-overline,.bfn-host .process-nav,.bfn-host .process-context-copy,.bfn-host .process-subnav{display:none!important}
+.bfn-host #processContextStrategy .process-subnav{display:flex!important}
+.bfn-host #processContextStrategy .process-subnav a{display:none}
+.bfn-host .process-shell:not(:has(#wherePeriodBar)):not(:has(#processContextStrategy)),.bfn-host .process-shell:has(#processContextControl:not(.hidden)){display:none!important}
+.bfn-host .process-shell:has(#processContextWhere:not(.hidden) #wherePeriodBar.hidden){display:none}
+.bfn-host .process-context{min-height:0}
+.bfn-side,.bfn-bar,.bfn-shade{font:14px/1.4 Inter,"Segoe UI",system-ui,sans-serif;box-sizing:border-box}
+.bfn-side{z-index:140;position:fixed;inset:0 auto 0 0;width:var(--bf-rail);height:100dvh;background:#202945;color:#e9edff;display:flex;flex-direction:column;overflow:auto;padding:12px}
+.bfn-side svg,.bfn-menu svg{width:19px;height:19px;flex:none}
+.bfn-side a,.bfn-side button,.bfn-menu,.bfn-settings summary{font:inherit;cursor:pointer;border:0;text-decoration:none}
+.bfn-side a,.bfn-side button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;min-height:44px;background:transparent;color:inherit;padding:9px 10px;border-radius:8px;line-height:1.35}
+.bfn-side .bfn-brand{display:flex;align-items:center;gap:10px;padding:10px 4px 26px;color:white;font-size:18px;font-weight:650;white-space:nowrap}
+.bfn-brand>i{background:#cbcdfc;color:#293579;display:grid;place-items:center;width:34px;height:34px;flex:none;font:700 19px/1 monospace;border-radius:9px}
+.bfn-side hr{border:0;border-top:1px solid #ffffff25;margin:14px 5px}
+.bfn-side a:hover,.bfn-side button:hover{background:#ffffff15}
+.bfn-side a[aria-current=page],.bfn-compact .bfn-side .bfn-containing{background:#474f85;color:white;font-weight:650}
+.bfn-group i{margin-left:auto;font-style:normal}.bfn-group[aria-expanded=true] i{transform:rotate(180deg)}
+.bfn-children{margin:2px 0 5px 18px;padding-left:9px;border-left:1px solid #5b627d}
+.bfn-children[hidden]{display:none}.bfn-children a{min-height:36px;padding:7px 8px}
+.bfn-side .bfn-collapse{margin-top:auto;color:#dbe0f2}.bfn-side .bfn-close,.bfn-menu,.bfn-shade{display:none}
+.bfn-compact .bfn-side :is(span,.bfn-group i){display:none}.bfn-compact .bfn-collapse svg{transform:rotate(180deg)}
+.bfn-bar{min-height:54px;position:sticky;top:0;z-index:99;display:flex;align-items:center;gap:9px;background:#fff;color:#202945;border:1px solid #dce1ea;border-radius:8px;padding:7px 14px;margin:0 0 12px;flex:none}
+.bfn-crumb,.bfn-scope>span{color:#536078}.bfn-bar .bfn-scope{margin:0 0 0 auto;display:flex;align-items:center;gap:8px;font-size:14px}
+.bfn-bar select{color:#202945;background:#fff;border:1px solid #cad1de;border-radius:8px;font:inherit;width:auto;min-width:0;padding:7px}
+.bfn-settings{position:relative}.bfn-settings summary{list-style:none;padding:8px;color:#424e66}.bfn-settings summary::-webkit-details-marker{display:none}
+.bfn-options{position:absolute;right:0;top:100%;min-width:min(280px,88vw);padding:16px;border:1px solid #dce1ea;background:#fff;color:#24324c;box-shadow:0 9px 28px #16214026;border-radius:10px}
+.bfn-options p{font-size:13px;margin:0 0 10px}.bfn-options .userbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bfn-options #userEmail{color:#384862}
+.bfn-options .version-diagnostics,.bfn-options .userbar button{background:#eef1f7;color:#273453;border:1px solid #bdc7da;border-radius:7px;padding:6px 9px}
+.bfn-side :focus-visible,.bfn-bar :focus-visible{outline:3px solid #d89c35;outline-offset:-2px}
+@media(max-width:1100px){body.bfn-installed{--bf-rail:219px}}
+@media(max-width:760px){
+ body.bfn-installed:has(.bfn-host:not(.hidden)),body.bfn-host{padding-inline-start:0}
+ .bfn-side{width:min(290px,86vw);visibility:hidden;transform:translateX(-104%);z-index:160}
+ .bfn-open .bfn-side{visibility:visible;transform:none}.bfn-open{overflow:hidden}
+ .bfn-open .bfn-shade{display:block;position:fixed;inset:0;width:100%;height:100%;background:#151c3666;border:0;z-index:150}
+ .bfn-menu,.bfn-side .bfn-close{display:grid;place-items:center;width:36px;height:36px;padding:6px;border-radius:7px}
+ .bfn-menu{background:#eff1f8;color:#273453}.bfn-side .bfn-close{margin-left:auto}
+ .bfn-side .bfn-collapse,.bfn-crumb,.bfn-scope>span{display:none}
+ .bfn-bar{padding:5px 7px;gap:5px;flex-wrap:nowrap}.bfn-bar .bfn-title{min-width:0;line-height:1.15}
+}
+.bfn-data-scope{font-weight:600;line-height:1.2;font-size:12px;background:#edf0f7;color:#526078;border-radius:4px;padding:3px 6px}
+.bfn-unavailable:is(#appView) :is(.process-shell,#standardReportingView,#planningBoardView,#planningSimulatorView,#scenarioView,#budgetControlView){display:none!important}
+#bfnUnavailable{padding:20px}#bfnUnavailable :is(a,button){display:inline-block;margin:4px}
+@media(max-width:540px){.bfn-data-scope{font-size:10px;padding:2px 3px}.bfn-bar{gap:4px}}

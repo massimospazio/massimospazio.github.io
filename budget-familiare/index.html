@@ -6,12 +6,19 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
+<script>
+if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
+  const base = document.createElement('base');
+  base.href = new URL('../', location.href).href;
+  document.head.append(base);
+}
+</script>
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.3.50-20261109"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.3.1-20261027">
-<script src="shared/perspectives.js?v=74.3.1-20261027"></script>
+<script src="shared/app-config.js?v=74.5.0-20261212"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.5.0-20261212">
+<script src="shared/perspectives.js?v=74.5.0-20261212"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -1003,7 +1010,15 @@ async function rpc(name,args={}){
 }
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)showApp(session.user);else showLogin()}
 function showLogin(){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
-async function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userEmail').textContent=user.email||user.id;window.BudgetFamilyPerspectives?.mount({app:$('appView'),area:'management',onChange:()=>window.location.reload()});await loadAll()}
+async function showApp(user){
+  if(!location.search&&!location.hash&&!/\/dashboard\//.test(location.pathname)){
+    const view=window.BudgetFamilyPerspectives?.current()==='MASSIMO'?'control':'flow';
+    location.replace(new URL('reporting/?view='+view,document.baseURI));return;
+  }
+$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userEmail').textContent=user.email||user.id;window.BudgetFamilyPerspectives?.mount({app:$('appView'),area:'management',onChange:()=>window.location.reload()});
+  window.BudgetFamilyNavigation?.mount($('appView'),'management','overview');
+  openDashboardTabFromUrl();
+  await loadAll()}
 async function loadAll(){await loadOverview();await loadMovementsData()}
 async function loadOverview(){try{overview=await rpc('dashboard_read_v1');renderOverview();await loadImportDuplicateReviews()}catch(e){console.error(e);$('accountsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`}}
 async function loadMovementsData(){
@@ -1047,7 +1062,6 @@ async function loadMovementsData(){
     if(Array.isArray(fuzzySuggestions)){fuzzySuggestionsError=null;counterpartyFuzzySuggestions=fuzzySuggestions}else counterpartyFuzzySuggestions=[];
     renderMovementsPage();
     renderCatalogs();
-    openDashboardTabFromUrl();
     openCategoryDeepLinkFromUrl();
     openMovementFromUrl();
   }catch(e){
@@ -2877,9 +2891,11 @@ function syncDashboardProcessNavigation(name){
 }
 function activateMainTab(name){
   if(!['overview','categorization','coherence','catalogs'].includes(name))name='overview';
+  $('importUploadPanel').classList.add('hidden');
   document.querySelectorAll('.tab[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
   ['overview','categorization','coherence','catalogs'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==name));
   syncDashboardProcessNavigation(name);
+  window.BudgetFamilyNavigation?.select(name==='overview'&&!$('importUploadPanel').classList.contains('hidden')?'import':name);
   if(name==='coherence'&&!coherenceData)loadCoherence();
 }
 function openAutomationTarget(kind,id){
@@ -3659,7 +3675,8 @@ function openCategoryDependencyTarget(index){
 }
 function openDashboardTabFromUrl(){
   const p=new URLSearchParams(window.location.search),tab=p.get('tab');
-  if(['overview','categorization','coherence','catalogs'].includes(tab))activateMainTab(tab);
+  if(tab==='import')openImportNavigation();
+  else if(['overview','categorization','coherence','catalogs'].includes(tab))activateMainTab(tab);
 }
 function openCategoryDeepLinkFromUrl(){
   if(categoryDeepLinkHandled)return;
@@ -4537,9 +4554,9 @@ $('coherenceTable').addEventListener('click',e=>{
 });
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');setBusy(b,true,'Accesso');msg($('loginMsg'),'');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});setBusy(b,false);if(error)return msg($('loginMsg'),error.message,true);showApp(data.user)};
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();showLogin()};
-$('openImportUpload').onclick=()=>{$('importUploadPanel').classList.toggle('hidden');if(!$('importUploadPanel').classList.contains('hidden'))syncImportOwnerOptions(overview?.accounts||[])};
+$('openImportUpload').onclick=()=>{$('importUploadPanel').classList.toggle('hidden');if(!$('importUploadPanel').classList.contains('hidden'))syncImportOwnerOptions(overview?.accounts||[]);window.BudgetFamilyNavigation?.select($('importUploadPanel').classList.contains('hidden')?'overview':'import')};
 $('toggleImportHistory').onclick=()=>{showAllImports=!showAllImports;renderImports(overview?.imports||[])};
-$('cancelImportUpload').onclick=()=>{$('importUploadPanel').classList.add('hidden');importUploadMessage('');$('importFile').value=''};
+$('cancelImportUpload').onclick=()=>{window.BudgetFamilyNavigation?.select('overview');$('importUploadPanel').classList.add('hidden');importUploadMessage('');$('importFile').value=''};
 $('uploadImportFile').onclick=uploadBankImport;
 $('duplicateReviewPanel').addEventListener('click',e=>{
  const refresh=e.target.closest('[data-duplicate-review-refresh]');if(refresh){loadImportDuplicateReviews();return}
@@ -4649,7 +4666,13 @@ $('tab-catalogs').addEventListener('input',e=>{
 $('tab-catalogs').addEventListener('change',e=>{const nature=e.target.closest('[data-category-nature]');if(nature){saveCategoryNature(nature);return}const temporality=e.target.closest('[data-category-temporality]');if(temporality){saveCategoryTemporality(temporality);return}if(e.target.id==='categoryMergeDestination'){previewCategoryMigration();return}const one=e.target.closest('[data-select-counterparty]');if(one){one.checked?selectedCounterpartyIds.add(one.dataset.selectCounterparty):selectedCounterpartyIds.delete(one.dataset.selectCounterparty);syncCounterpartyBulkBar();return}const all=e.target.closest('[data-select-visible-counterparties]');if(all){for(const m of counterpartyFilteredRows())all.checked?selectedCounterpartyIds.add(m.id):selectedCounterpartyIds.delete(m.id);renderMerchantsCatalog();return}});
 document.querySelectorAll('.tab[data-tab]').forEach(b=>b.onclick=()=>activateMainTab(b.dataset.tab));
 document.querySelectorAll('[data-process-main-tab]').forEach(b=>b.onclick=()=>activateMainTab(b.dataset.processMainTab||'overview'));
-if($('processImportTab'))$('processImportTab').onclick=()=>{activateMainTab('overview');$('openImportUpload')?.click();requestAnimationFrame(()=>$('openImportUpload')?.scrollIntoView({behavior:'smooth',block:'center'}))};
+function openImportNavigation(){
+  activateMainTab('overview');
+  if($('importUploadPanel').classList.contains('hidden'))$('openImportUpload').click();
+  window.BudgetFamilyNavigation?.select('import');
+  requestAnimationFrame(()=>$('importUploadPanel').scrollIntoView({block:'center'}));
+}
+if($('processImportTab'))$('processImportTab').onclick=openImportNavigation;
 $('rpcDiagnosticsOpen')?.addEventListener('click',openRpcDiagnostics);
 $('rpcPerformanceAlert')?.addEventListener('click',openRpcDiagnostics);
 $('rpcDiagnosticsClose')?.addEventListener('click',closeRpcDiagnostics);
