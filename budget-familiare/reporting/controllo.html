@@ -259,12 +259,18 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 .open-month-metric .month-limit.em-down{color:var(--bad)}
 @media(max-width:550px){.open-month-metrics{grid-template-columns:1fr}}
 </style>
-</head>
+<style>
+html[data-bf-embedded] .mast,html[data-bf-embedded] .scope-actions{display:none}
+.control-nav-tools{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.control-nav-tools[hidden],.control-nav-tools [hidden]{display:none}
+.control-nav-tools :is(button,select){background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;font:600 14px/1.3 "Segoe UI",sans-serif;padding:6px 9px}
+.heading .control-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+</style></head>
 <body>
-<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.5.0</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
+<header class="mast"><div class="frame"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand">Budget Familiare</span><a class="crumb" href="./" target="_top">/ Reporting</a><span class="demo">V74.5.1</span><div class="theme-switch" role="group" aria-label="Tema della dashboard"><button type="button" data-theme-choice="day" aria-pressed="false"><span aria-hidden="true">☀</span> Giorno</button><button type="button" data-theme-choice="night" aria-pressed="false"><span aria-hidden="true">☾</span> Notte</button></div></div></header>
 <div class="frame" id="load-state" aria-live="polite"><p class="preamble" id="load-message">Carico Controllo…</p><button class="link" id="open-plan" type="button" hidden>Apri Piano e approvazione →</button></div>
 <main class="frame" id="dashboard" hidden>
-<section class="heading" aria-label="Piano e perimetro"><div><h1>Controllo</h1><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
+<section class="heading" aria-label="Piano e perimetro"><div><div class="control-title"><h1>Controllo</h1></div><p class="preamble" id="plan-period"></p></div><div class="scope-actions"><button type="button" class="link" id="refresh">↻ Aggiorna dati</button><div class="scope" id="control-scope"></div></div></section>
 <div class="controls"><div class="selection"><div class="segments" role="group" aria-label="Periodo di analisi"><button type="button" data-view="today">A oggi</button><button type="button" data-view="closed">Ultimo mese chiuso</button><button type="button" data-view="month">Singolo mese</button></div><select class="month-select" id="select-month" aria-label="Mese da analizzare" hidden></select></div><p class="period" id="period" aria-live="polite"></p></div>
 <div class="fresh" id="fresh"></div>
 <section class="kpis" id="kpis" aria-label="Indicatori del bilancio"></section>
@@ -306,6 +312,8 @@ html[data-theme=night] .balance-save{background:#a8baff;color:#14224c}
 
 <script>
 const bridge=window.parent===window?null:window.parent.BudgetControlV8;
+const shellNav=bridge&&window.parent.BudgetFamilyNavigation;
+if(shellNav)document.documentElement.dataset.bfEmbedded="";
 if(!bridge)window.location.replace('./?view=control');
 let months=[],overview={},categories={expense:[],income:[]},allLeaves=[],alerts=[];
 let ranges={today:[],closed:[]},displayedMonths=[],last=-1,endProjection=null,endPlan=null,planRevision=null,meta={},trend={},liquidity={},scopeName='Massimo';
@@ -564,6 +572,24 @@ themePreference.addEventListener('change',()=>{
  draw();
 });
 setTheme(chosenTheme||systemTheme());
+if(shellNav){
+ const parentWindow=window.parent;
+ const narrow=parentWindow.matchMedia("(max-width:760px)");
+ const controls=[document.querySelector(".control-title"),document.querySelector("#load-state")].map((target)=>{
+   const bar=document.createElement("span");bar.className="control-nav-tools";
+   bar.innerHTML='<button type="button" aria-label="Apri menù">☰</button><select aria-label="Cambia perimetro"><option value="MASSIMO">Massimo</option><option value="LUISA">Luisa</option><option value="FAMILY">Famiglia</option></select>';
+   bar.querySelector("button").onclick=()=>shellNav.openMenu();
+   const select=bar.querySelector("select");select.value=parentWindow.BudgetFamilyPerspectives.current();
+   select.onchange=()=>shellNav.changeScope(select.value);
+   if(target.id==="load-state")target.prepend(bar);else target.append(bar);
+   return bar;
+ });
+ function syncLayout(){for(const bar of controls){bar.hidden=!narrow.matches&&!parentWindow.document.body.classList.contains("bfn-compact");bar.querySelector("button").hidden=!narrow.matches;}}
+ function syncTheme(){chosenTheme=shellNav.theme();setTheme(chosenTheme);draw();}
+ syncLayout();setTheme(shellNav.theme());
+ parentWindow.addEventListener("bf-theme-change",syncTheme);parentWindow.addEventListener("bf-nav-layout",syncLayout);
+ window.addEventListener("pagehide",()=>{parentWindow.removeEventListener("bf-theme-change",syncTheme);parentWindow.removeEventListener("bf-nav-layout",syncLayout)},{once:true});
+}
 function chartBounds(values){
  const lowest=Math.min(0,...values),highest=Math.max(0,...values);
  const rough=Math.max(1,(highest-lowest)/4);

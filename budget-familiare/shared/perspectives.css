@@ -71,3 +71,47 @@ body.bfn-installed:has(.bfn-host:not(.hidden)),body.bfn-host{padding-inline-star
 .bfn-unavailable:is(#appView) :is(.process-shell,#standardReportingView,#planningBoardView,#planningSimulatorView,#scenarioView,#budgetControlView){display:none!important}
 #bfnUnavailable{padding:20px}#bfnUnavailable :is(a,button){display:inline-block;margin:4px}
 @media(max-width:540px){.bfn-data-scope{font-size:10px;padding:2px 3px}.bfn-bar{gap:4px}}
+
+/* Shared chrome, V2. Keep scope by the title whenever the rail is hidden. */
+html[data-bf-theme=night]{color-scheme:dark;background:#101926}
+html[data-bf-theme=day]{color-scheme:light}
+.bfn-side .bfn-brand{padding-bottom:14px}
+.bfn-side .bfn-scope{display:block;color:#cad3e9;background:#ffffff0b;border:1px solid #ffffff25;border-radius:9px;padding:7px 10px;margin-bottom:12px}
+.bfn-side .bfn-scope span{display:block;font-size:12px}
+.bfn-side .bfn-scope select{width:100%;margin:0;padding:2px;background:transparent;color:#fff;border:0;font:650 15px "Segoe UI",sans-serif}
+.bfn-side select option{background:#202945;color:white}
+.bfn-side .bfn-foot{margin-top:auto;padding-top:12px;border-top:1px solid #ffffff25}
+.bfn-side nav{margin-bottom:16px}
+.bfn-side .bfn-collapse{margin-top:0}
+.bfn-theme{display:flex;gap:2px;padding:3px;border-radius:8px;background:#ffffff0b;border:1px solid #ffffff22}
+.bfn-side .bfn-theme button{justify-content:center;min-height:32px;padding:4px;gap:4px}
+.bfn-side .bfn-theme button[aria-pressed=true]{background:#49568f;color:white;font-weight:650}
+.bfn-side .rpc-version-line{display:flex;align-items:center;gap:5px;margin:4px 0}
+.bfn-side .version-diagnostics,.bfn-side .bfn-tool-version{color:#e6ecff;font-size:14px}
+.bfn-side #rpcPerformanceAlert:not(.hidden){width:auto;background:#ffe7a9;color:#684300;padding:3px 6px;min-height:24px}
+.bfn-side #rpcPerformanceAlert.critical:not(.hidden){background:#ffcad4;color:#772038}
+.bfn-side #rpcPerformanceAlert.hidden{display:none}
+.bfn-compact .bfn-side .bfn-scope{display:none}
+.bfn-compact .bfn-theme{flex-direction:column}
+.bfn-compact .rpc-version-line{flex-wrap:wrap;justify-content:center}
+.bfn-compact .bfn-side :is(.version-diagnostics,.bfn-tool-version){justify-content:center}
+.bfn-bar{min-height:0;position:static;background:transparent;color:inherit;border:0;box-shadow:none;padding:0;margin:0 0 10px;display:flex;justify-content:flex-start;flex-wrap:wrap}
+.bfn-title{font:700 clamp(22px,2.4vw,32px)/1.2 "Segoe UI",sans-serif;letter-spacing:-.7px}
+.bfn-attached-title{display:inline-block;vertical-align:middle}
+.bfn-inline{display:inline-flex;align-items:center;margin:0 0 0 8px;vertical-align:middle}.bfn-inline .bfn-title{display:none}
+.bfn-host .bfn-quick-scope{display:none;color:inherit;background:transparent;border:1px solid #8997ae;border-radius:7px;font:600 14px "Segoe UI",sans-serif;padding:5px}
+.bfn-compact .bfn-quick-scope:not([hidden]){display:inline-block}
+.bfn-host.bfn-unavailable .bfn-bar{display:inline-flex}
+.bfn-host:has(> #budgetControlView:not(.hidden) iframe)>.bfn-bar{display:none}
+.bfn-host:has(>main)>header{display:none}
+.bfn-account{border:1px solid #afb9ca;border-radius:12px;padding:20px;min-width:min(310px,86vw)}
+.bfn-account::backdrop{background:#10182b80}
+.bfn-account h2{margin:0 0 12px}.bfn-account .userbar{display:flex;flex-direction:column;align-items:flex-start;color:inherit}
+.bfn-account #refreshBtn{display:none}.bfn-account #userEmail{color:inherit;overflow-wrap:anywhere}
+.bfn-account form{text-align:right;margin-top:12px}
+.bfn-account-info>button{display:block;margin:10px 0}.bfn-account button{cursor:pointer}
+html[data-bf-theme=night] :is(.bfn-account,.bfn-quick-scope option){background:#1b273a;color:#ecf0fb}
+html[data-bf-theme=night] .bfn-bar :is(.bfn-data-scope,.bfn-menu){background:#283751;color:#d7e1f3}
+html[data-bf-theme=night] .bfn-side{background:#172236}
+html[data-bf-theme=night] :is(svg text,svg tspan):not([fill=white]){fill:#c4cfe0}
+@media(max-width:760px){.bfn-host .bfn-quick-scope:not([hidden]){display:inline-block}.bfn-bar{padding:0}.bfn-inline{margin-left:5px}.bfn-side .bfn-scope{display:block}}
