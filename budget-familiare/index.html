@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.5.1-20261213"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.5.1-20261213">
-<script src="shared/perspectives.js?v=74.5.1-20261213"></script>
+<script src="shared/app-config.js?v=74.6.0-20261214"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.6.0-20261214">
+<script src="shared/perspectives.js?v=74.6.0-20261214"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -219,6 +219,125 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 #classPurchaseFinancingState{font-size:14px;line-height:1.5}
 @media(max-width:760px){.purchase-financing-controls{grid-template-columns:1fr}.purchase-financing-controls .btn{justify-self:start}}
 </style>
+<style>
+#qRoot{--bg:#f4f6fb;--paper:#fff;--ink:#172641;--sub:#55647c;--rule:#dbe2ef;--lite:#eef2ff;--bar:#6377dc;--blue:#354cba;--ok:#147458;--warn:#946000;--bad:#ba3444;color:var(--ink);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--sub:#b0bfd8;--rule:#354863;--lite:#23365a;--bar:#8d9ff4;--blue:#b2c2ff;--ok:#65dfb5;--warn:#f7c765;--bad:#ff8b95}
+#qRoot :is(.between,.label,.item,.qhead,.qlinks){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#qRoot .qlinks{justify-content:flex-start;gap:14px}#qRoot .qhead{margin:0 0 16px}
+#qRoot :is(h1,h2,h3,p){margin:0;color:var(--ink);line-height:1.35}
+#qRoot h1{font-size:26px;letter-spacing:-.7px}#qRoot h2{font-size:19px}#qRoot h3{font-size:15px}
+#qRoot p,#qRoot small,#qRoot .muted,#qRoot .qnote{color:var(--sub);font-weight:450}
+#qRoot p,#qRoot .qnote{margin:5px 0;font-size:14px}
+#qRoot .qnote{margin-top:13px;font-size:13px}
+#qRoot .red{color:var(--bad)}#qRoot .amber{color:var(--warn)}#qRoot .green{color:var(--ok)}#qRoot .blue{color:var(--blue)}
+#qRoot button{color:inherit;background:transparent;font:inherit;cursor:pointer;padding:0;border:none;box-shadow:none;border-radius:0}
+#qRoot button.text{color:var(--blue);font-size:14px;font-weight:650}#qRoot button.text:hover{text-decoration:underline}
+#qRoot button:focus-visible{outline:2px solid var(--bar);outline-offset:-2px}
+#qRoot .panel,#qRoot dialog{background:var(--paper);color:var(--ink);border:1px solid var(--rule);padding:18px;border-radius:15px;min-width:0}
+#qRoot .qmark{font-size:12px;padding:4px 10px;background:var(--bg);border-radius:24px;font-weight:700}
+#qRoot .qgrid{margin:0}#qRoot .cases{position:relative}#qRoot .item{border-bottom:1px solid var(--rule);font-size:14px;padding:8px 0}#qRoot .item b{text-align:right;flex:1}
+#qRoot dialog{width:min(510px,94vw);max-height:88vh;overflow:auto;box-shadow:0 18px 70px #11193233;padding:22px;margin:auto}
+#qRoot dialog::backdrop{background:#121c38a0}#qRoot dialog p{margin:15px 0}#qRoot #qClose{font-size:24px;width:32px}
+#qRoot .src label{color:var(--ink);overflow-wrap:anywhere;white-space:normal}
+#qRoot .src input{width:auto;min-width:0;height:auto}
+#qRoot .amountline small{font-size:15px;letter-spacing:0}
+#qRoot summary{cursor:pointer;color:var(--blue);margin-top:12px;font-size:14px;font-weight:600}
+#qRoot code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);padding:8px;font-size:13px}
+#qRoot .qgrid .panel{height:auto}#qRoot #qSummary{margin-bottom:14px}
+#qRoot #qFeedback:not(:empty){font-size:14px;margin:10px 0;color:var(--ok)}
+#qRoot .tilebutton .label{font-weight:650;text-transform:none;letter-spacing:0;color:var(--ink)}#qRoot .sheet .actions button.minor{border:1px solid var(--rule);border-radius:9px;padding:9px 13px}
+#qRoot .tilebutton b{overflow-wrap:anywhere;line-height:1.2}
+@media(max-width:520px){#qRoot .src{grid-template-columns:1fr}#qRoot .tiles button b{font-size:19px}#qRoot .tiles button{padding:10px}#qRoot .qgrid .panel{padding:12px}}
+
+
+#qRoot .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+#qRoot .tiles button{background:var(--paper);border:1px solid var(--rule);padding:16px;text-align:left;display:block;border-radius:15px}
+#qRoot .tiles button:hover{border-color:var(--bar)}
+#qRoot .tiles .label{font-size:14px;justify-content:space-between}
+#qRoot .tiles b{display:block;font-size:30px;margin:6px 0;letter-spacing:-.9px}
+#qRoot .tiles small{display:block;font-size:13px}
+#qRoot .subnav{display:flex;gap:23px;margin:13px 0 17px;border-bottom:1px solid var(--rule);overflow:auto}
+#qRoot .subnav button{white-space:nowrap;font-size:14px;padding:12px 0;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}
+#qRoot .subnav button[aria-pressed=true]{color:var(--blue);border-color:var(--bar)}
+#qRoot .qgrid{display:grid;grid-template-columns:minmax(310px,.95fr) minmax(420px,1.3fr);gap:15px;align-items:start}
+#qRoot .cases{max-height:525px;overflow:auto;margin-top:12px;padding-right:3px}
+#qRoot .cases button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center;padding:11px 9px;width:100%;text-align:left;border:1px solid transparent;border-bottom-color:var(--rule);font-size:14px}
+#qRoot .cases button.active{background:var(--lite);border-radius:11px;border-color:var(--bar)}
+#qRoot .cases button small{font-size:12px}
+#qRoot .cases button b,#qRoot .cases button small{overflow-wrap:anywhere}
+#qRoot .cases button strong,#qRoot .cases button span{text-align:right}
+#qRoot .cases button span{font-size:12px}
+#qRoot .cases button:not(.active):hover{background:var(--bg)}
+#qRoot .barfilter{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+#qRoot .barfilter input,#qRoot .barfilter select{flex:1;min-width:120px;padding:9px;font-size:13px;color:var(--ink);background:var(--paper);border-radius:8px;border:1px solid var(--rule)}
+#qRoot .sheet h2{font-size:22px}
+#qRoot .sheet h3{margin:16px 0 9px}
+#qRoot .sheet p,#qRoot .panel p{font-size:14px}
+#qRoot .sheet .amountline{font-size:31px;font-weight:730;letter-spacing:-1px;margin-top:6px}
+#qRoot .verify{padding:10px 12px;border-radius:11px;background:var(--bg);margin-top:11px;font-size:13px}
+#qRoot .verify div{display:flex;gap:7px;align-items:flex-start;margin:5px 0}
+#qRoot .verify .ic{width:16px;flex:none;color:var(--ok);margin-top:1px}
+#qRoot .verify .warn .ic{color:var(--warn)}
+#qRoot .src{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#qRoot .src label{cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:11px;border:1px solid var(--rule);border-radius:12px;min-width:0;font-size:13px}
+#qRoot .src label:has(input:checked){background:var(--lite);border-color:var(--bar)}
+#qRoot .src code{overflow-wrap:anywhere;font-size:12px}
+#qRoot .src input{margin:0 6px 0 0;vertical-align:middle;accent-color:var(--blue)}
+#qRoot .src small{font-size:12px}
+#qRoot .result{padding:12px 14px;background:var(--lite);border-radius:11px;margin-top:14px;font-size:13px}
+#qRoot .result .item{border-color:var(--rule);padding:4px 0}
+#qRoot .result .item:last-child{border:0}
+#qRoot .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+#qRoot .actions button{font-size:13px}
+#qRoot .actions button.text{margin-left:auto}
+#qRoot .minor{border:1px solid var(--rule);border-radius:9px;padding:10px 13px;font-weight:600}
+#qRoot .panel+.panel:not(.sheet){margin-top:14px}
+#qRoot .listrow{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--rule);padding:14px 0;font-size:14px}
+#qRoot .listrow:last-child{border:0}
+#qRoot .listrow>b{min-width:72px;font-size:22px}
+#qRoot .listrow>div{flex:1}
+#qRoot .listrow small{display:block;margin-top:3px}
+#qRoot .listrow .text{flex-shrink:0}
+#qRoot .qgrid .panel{padding:17px}
+#qRoot .krow{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:15px 0}
+#qRoot .krow>div{min-width:0}
+#qRoot .krow b{font-size:23px;display:block}
+#qRoot .note{font-size:13px}
+#qRoot .empty{padding:24px 0}
+#qRoot .subnav button:hover{color:var(--blue)}
+#qRoot button:disabled{opacity:.55;cursor:default}
+@media(max-width:1180px){
+#qRoot .qgrid{grid-template-columns:1fr 1.15fr}
+#qRoot .tiles .label{font-size:13px}
+#qRoot .tiles button{padding:12px}
+#qRoot .tiles small{font-size:12px}
+#qRoot .sheet h2{font-size:19px}
+#qRoot .qgrid .panel{padding:13px}}
+@media(max-width:810px){
+#qRoot .qgrid{grid-template-columns:1fr}
+#qRoot .cases{max-height:250px}
+#qRoot .tiles{grid-template-columns:1fr 1fr;gap:8px}
+#qRoot .tiles .label{font-size:13px}
+#qRoot .tiles b{font-size:23px}
+#qRoot .subnav{gap:16px}
+#qRoot .subnav button{font-size:13px}
+#qRoot .actions button.text{margin-left:0}
+#qRoot .sheet .amountline{font-size:26px}
+#qRoot .source{font-size:12px}
+#qRoot .listrow{flex-wrap:wrap;gap:7px}
+#qRoot .listrow>b{min-width:55px;font-size:17px}
+#qRoot .listrow>div{min-width:150px}
+#qRoot .listrow button{margin-left:auto}
+#qRoot .krow{flex-wrap:wrap}
+#qRoot .lab .text{margin:0}}
+#qRoot .sheet .actions .primary,#qRoot dialog button.primary{background:#354cba;color:white;border:1px solid #354cba;padding:10px 14px;border-radius:9px;font-weight:650}
+#qRoot .sheet .actions .primary:hover,#qRoot dialog button.primary:hover{background:#283d9b}
+#qRoot .sheet .actions button.text{background:none;border:none;color:var(--blue);padding:8px}
+#qRoot .sheet .actions .minor{color:var(--ink)}
+#qRoot .sheet .actions{gap:7px}
+#qRoot .sheet .actions button{min-height:36px}
+
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -255,7 +374,7 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
           <button class="tab active" data-tab="overview">Panoramica dati</button>
           <button id="processImportTab" class="tab" type="button">Importa</button>
           <button class="tab" data-tab="categorization">Movimenti / verifica</button>
-          <button class="tab" data-tab="coherence">Coerenza</button>
+          <button class="tab" data-tab="coherence">Qualità dei dati</button>
           <span class="process-subnav-label">Utilità</span>
           <button class="tab process-utility-tab" data-tab="catalogs">Anagrafiche</button>
           <a class="tab" href="../reporting/estinzione-prestiti/" title="Simulatore estinzione anticipata prestiti">Estinzione prestiti</a>
@@ -508,9 +627,21 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
       </div>
     </section>
     <section id="tab-coherence" class="hidden">
+      <div id="qRoot">
+        <div class="qhead"><div><h1>Qualità dei dati</h1><p id="qStatus" aria-live="polite"></p></div>
+        <div class="qlinks"><button type="button" class="text" data-q="imports" id="qImports">Verifica import ING</button>
+        <button type="button" class="text" data-q="help">Come si controlla ⓘ</button>
+        <button type="button" class="text" data-q="refresh" id="qRefresh">↻ Aggiorna</button></div></div>
+        <div id="qTiles" class="tiles"></div><div class="subnav" id="qNav"></div>
+        <div id="qFeedback" role="status"></div><div id="qWork"></div><div id="qSummary"></div>
+        <div class="qlinks"><button type="button" class="text" data-q="impact">Impatto sul Controllo →</button></div>
+        <dialog id="qModal" aria-labelledby="qTitle"><div class="between"><h2 id="qTitle"></h2><button id="qClose" type="button" data-q="cancel" aria-label="Chiudi">×</button></div><div id="qContent"></div></dialog>
+      </div>
+      <div id="qClasses" class="hidden">
+
       <div class="grid kpis coherence-kpis">
         <div class="card kpi"><div class="label">Coerenti</div><div id="cohCoherent" class="value">—</div><div class="sub">Allineati alla configurazione attuale</div></div>
-        <div class="card kpi"><div class="label">Da riallineare</div><div id="cohMisaligned" class="value">—</div><div class="sub">Cambierebbero con la pipeline attuale</div></div>
+        <div class="card kpi"><div class="label">Da verificare</div><div id="cohMisaligned" class="value">—</div><div class="sub">Cambierebbero con la pipeline attuale</div></div>
         <div class="card kpi"><div class="label">Manuali protetti</div><div id="cohProtected" class="value">—</div><div class="sub">Esclusi dalla riclassificazione automatica</div></div>
         <div class="card kpi"><div class="label">Senza categoria</div><div id="cohMissing" class="value">—</div><div class="sub">Nessun automatismo produce una categoria</div></div>
         <div class="card kpi"><div class="label">Fallback MCC</div><div id="cohMcc" class="value">—</div><div class="sub">Ultima rete di sicurezza</div></div>
@@ -518,24 +649,24 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
       </div>
       <div class="card">
         <div class="section-title">
-          <div><h2>Controllo coerenza categorizzazione</h2><p>Confronta ogni movimento con ciò che produrrebbe oggi la pipeline: alias/controparte → regole per priorità → fallback MCC. I movimenti manuali protetti non vengono modificati.</p></div>
+          <div><h2>Dettaglio delle classificazioni</h2><p>Confronta ogni movimento con ciò che produrrebbe oggi la pipeline: alias/controparte → regole per priorità → fallback MCC. I movimenti manuali protetti non vengono modificati.</p></div>
           <div class="toolbar"><button id="coherenceRefresh" class="btn ghost compact" type="button">Aggiorna controllo</button></div>
         </div>
         <div class="coherence-statusbar">
           <span id="coherenceEngineBadge" class="pill">Motore: —</span>
           <span id="coherenceEngineText" class="muted small"></span>
-          <button id="coherenceEnable" class="btn compact" type="button">Riallinea e attiva aggiornamento automatico</button>
           <button id="coherenceDisable" class="btn ghost compact hidden" type="button">Disattiva aggiornamento automatico</button>
         </div>
-        <div class="note" style="margin-bottom:10px">Finché il motore automatico è disattivato, questa pagina è solo diagnostica. L'attivazione riallinea i movimenti non protetti e da quel momento ogni modifica a regole, alias, categorie predefinite o MCC ricalcola automaticamente la classificazione.</div>
+        <div class="note" style="margin-bottom:10px">Verifica tipo e categoria prima di confermare una singola correzione. Le protezioni manuali sono mantenute.</div>
         <div id="coherenceMsg"></div>
         <div id="coherenceTable"><div class="muted">Apri questa sezione per eseguire il controllo.</div></div>
       </div>
-      <div class="card duplicate-card">
+      </div>
+      <div id="qMerchants" class="card duplicate-card hidden">
         <div class="section-title"><div><h2>Possibili duplicati controparti</h2><p>Controllo su tutte le controparti: individua varianti dello stesso soggetto usando nome e alias normalizzati. Nessuna unione è automatica.</p></div><button id="duplicateRefresh" class="btn ghost compact" type="button">Aggiorna</button></div>
         <div class="note" style="margin-bottom:10px">La proposta canonica privilegia la controparte con più alias, poi quella con più movimenti. Puoi invertire la proposta prima dell’unione; i controlli di sicurezza della fusione restano invariati.</div>
         <div id="duplicateMsg"></div>
-        <div id="duplicateTable"><div class="muted">Apri Coerenza per cercare possibili duplicati.</div></div>
+        <div id="duplicateTable"><div class="muted">Apri Qualità dei dati per cercare possibili duplicati.</div></div>
       </div>
     </section>
 
@@ -1009,7 +1140,7 @@ async function rpc(name,args={}){
   }
 }
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)showApp(session.user);else showLogin()}
-function showLogin(){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
+function showLogin(){qualityPage.clear();$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
 async function showApp(user){
   if(!location.search&&!location.hash&&!/\/dashboard\//.test(location.pathname)){
     const view=window.BudgetFamilyPerspectives?.current()==='MASSIMO'?'control':'flow';
@@ -1017,8 +1148,9 @@ async function showApp(user){
   }
 $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userEmail').textContent=user.email||user.id;window.BudgetFamilyPerspectives?.mount({app:$('appView'),area:'management',onChange:()=>window.location.reload()});
   window.BudgetFamilyNavigation?.mount($('appView'),'management','overview');
-  openDashboardTabFromUrl();
-  await loadAll()}
+  openingDashboard=true;openDashboardTabFromUrl();
+  await loadAll();openingDashboard=false;if(!$('tab-coherence').classList.contains('hidden'))qualityPage.review()}
+let openingDashboard=false;
 async function loadAll(){await loadOverview();await loadMovementsData()}
 async function loadOverview(){try{overview=await rpc('dashboard_read_v1');renderOverview();await loadImportDuplicateReviews()}catch(e){console.error(e);$('accountsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`}}
 async function loadMovementsData(){
@@ -1091,27 +1223,218 @@ function coherenceValue(current,expected){
   const same=String(current??'')===String(expected??'');
   return same?esc(current||'—'):`<span class="coherence-current">${esc(current||'—')}</span><span class="coherence-arrow">→</span><span class="coherence-changed">${esc(expected||'—')}</span>`;
 }
-async function loadCoherence(){
-  const table=$('coherenceTable');
-  if(table)table.innerHTML='<div class="muted"><span class="spinner"></span>Calcolo coerenza in corso…</div>';
-  msg($('coherenceMsg'),'');
-  try{
-    const [coh,status,duplicates]=await Promise.all([
-      rpc('dashboard_classification_coherence_v1'),
-      rpc('dashboard_classification_engine_status_v1'),
-      rpc('dashboard_counterparty_duplicate_suggestions_v1').catch(e=>{duplicateSuggestionsError=e?.message||'Errore caricamento detector duplicati';console.error('Duplicate detector',e);return null})
-    ]);
-    coherenceData=coh||{summary:{},rows:[]};
-    engineStatus=status||{auto_reclass_enabled:false};
-    if(Array.isArray(duplicates)){duplicateSuggestionsError=null;duplicateSuggestions=duplicates}else duplicateSuggestions=[];
-    renderCoherence();
-    renderDuplicateSuggestions();
-  }catch(e){
-    coherenceData=null;
-    if(table)table.innerHTML=`<div class="msg error">${esc(e.message)}</div>`;
-    if($('duplicateTable'))$('duplicateTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`;
+const qualityPage=(()=>{
+ const root=$('qRoot'), el=k=>$('q'+k);
+ const tabs=['Possibili duplicati','Classificazioni','Controparti','Registro decisioni'];
+ const fmt=(n,c='EUR')=>(n/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' '+(c==='EUR'?'€':esc(c));
+ const signed=(n,c)=>(n<0?'−':n>0?'+':'')+fmt(Math.abs(n),c);
+ const date=x=>x?esc(x.slice(0,10).split('-').reverse().join('/')):'—';
+ const stamp=x=>new Date(x).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+ const button=(k,t,cls='text')=>'<button type="button" class="'+cls+'" data-q="'+esc(k)+'">'+t+'</button>';
+ const line=(l,r)=>'<div class="item"><span>'+l+'</span><b>'+r+'</b></div>';
+ const mark=(c,t)=>'<span class="qmark '+c+'">'+t+'</span>';
+ let data=null,selected=null,keep=0,active=0,filter='strong',find='',pending=null,busy=false,epoch=0;
+ let classState='…',merchantState='…',issue='all';
+ const groups=()=>data?.groups||[],history=()=>data?.history||[],current=()=>groups().find(z=>z.id===selected);
+ const type=k=>({TRANSFER:'Trasferimento',INCOME:'Entrata',EXPENSE:'Spesa',INVESTMENT:'Investimento',INTEREST:'Interessi',FEE:'Commissione',OTHER:'Altro'})[k]||k||'—';
+ const label=z=>esc(z.cat)+' · '+date(z.date)+' · '+signed(z.amount,z.currency);
+ const acct=z=>[z.owner,z.bank,z.account].filter(Boolean).map(esc).join(' · ');
+ const criteria={strong:'Tra file diversi',pay:'Stipendi',ref:'Riferimento uguale',weak:'Nello stesso file',all:'Tutti i gruppi'};
+ function list(){
+  return groups().filter(z=>({strong:z.multi,pay:z.multi&&z.salary,ref:z.ref,weak:!z.multi,all:true})[filter]&&
+   [z.cat,date(z.date),z.bank,z.owner,z.account,fmt(z.amount,z.currency),z.amount/100,...z.rows.map(r=>r.text)].join(' ').toLowerCase().includes(find.trim().toLowerCase()));
+ }
+ function pop(title,body,request=null){
+  pending=request;el('Title').textContent=title;el('Content').innerHTML=body;
+  if(!el('Modal').open)el('Modal').showModal();el('Modal').scrollTop=0;el('Close').focus();
+ }
+ function top(){
+  const cross=groups().filter(z=>z.multi),pay=cross.filter(z=>z.salary&&z.match&&z.currency==='EUR');
+  const changes=(coherenceData?.rows||[]).filter(r=>r.coherence_status==='MISALIGNED'&&r.current_type!==r.expected_type);
+  const score=coherenceData?.summary?.misaligned;
+  el('Tiles').innerHTML=[
+   ['filterstrong','Tra file diversi',data?cross.length:'—','Gruppi da verificare',cross.length?'red':'green'],
+   ['filterpay','Possibili doppi stipendi',data?fmt(pay.reduce((n,z)=>n+z.amount,0)):'—',pay.length+' coppie in euro da verificare',pay.length?'amber':'green'],
+   ['tab1','Classificazioni',score??classState,score==null?'Verifica delle regole':changes.length+' cambierebbero tipo'+(score>1000?' nel dettaglio':''),score?'amber':'blue'],
+   ['tab2','Controparti',merchantState,'Possibili unioni da verificare','blue']
+  ].map(([k,t,n,s,c])=>button(k,'<span class="label">'+t+' <span>→</span></span><b class="'+c+'">'+n+'</b><small>'+s+'</small>','tilebutton')).join('');
+  el('Nav').innerHTML=tabs.map((t,i)=>'<button type="button" data-q="tab'+i+'" aria-pressed="'+(i===active)+'">'+t+(i===3?' ('+history().filter(h=>!h.undone).length+')':'')+'</button>').join('');
+ }
+ function render(){
+  top();
+  el('Classes').classList.toggle('hidden',active!==1);el('Merchants').classList.toggle('hidden',active!==2);
+  el('Summary').hidden=active!==1;el('Work').innerHTML='';
+  if(active===1){classification();return}
+  if(active===2)return;
+  if(!data){el('Work').textContent=el('Refresh').disabled?'Verifica dello storico…':'Aggiorna per ripetere la verifica.';return}
+  if(active===3)return register();
+  el('Work').innerHTML='<div class="qgrid"><section class="panel"><div class="between"><h2>Da verificare</h2>'+button('help','Criteri ⓘ')+'</div><p>Tutti i conti · Intero storico</p><div class="barfilter"><select id="qFilter" aria-label="Gruppo di movimenti">'+Object.entries(criteria).map(([k,t])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+t+'</option>').join('')+'</select><input id="qFind" type="search" aria-label="Cerca movimenti" placeholder="Categoria, data, banca"></div><div class="cases" id="qCases"></div><div class="qnote" id="qNote"></div></section><section class="panel sheet" id="qSheet"></section></div>';
+  el('Filter').onchange=e=>{filter=e.target.value;find='';el('Find').value='';selected=null;refresh()};
+  el('Find').value=find;el('Find').oninput=e=>{find=e.target.value;refresh()};refresh();
+ }
+ function refresh(){
+  let a=list();if(!a.some(z=>z.id===selected)){selected=a[0]?.id;keep=0}
+  el('Cases').innerHTML=a.map(z=>button('select'+z.id,'<b>'+esc(z.cat)+'</b><strong>'+signed(z.amount,z.currency)+'</strong><small>'+date(z.date)+' · '+esc(z.owner)+' · '+esc(z.bank)+'</small><span class="'+(z.ref?'red':z.match?'amber':'muted')+'">'+(z.locked?'Protetto':z.ref?'Stesso rif.':z.match?'Testo simile':z.rows.length+' righe')+'</span>',z.id===selected?'active':'')).join('')||'<p class="empty">Nessun caso per questo filtro.</p>';
+  el('Note').textContent=a.length+' gruppi in elenco · '+groups().length+' da valutare. Le coincidenze nello stesso file sono separate.';
+  const target=el('Cases').querySelector('.active');if(target)el('Cases').scrollTop=Math.max(0,target.offsetTop-110);
+  detail();
+ }
+ function detail(){
+  const z=current();
+  if(!z){el('Sheet').innerHTML='<h2>Nessun caso selezionato</h2><p>Cambia il filtro o controlla le decisioni già prese.</p>'+button('tab3','Apri registro →');return}
+  const can=z.match&&!z.locked;
+  const proof=(s,w=false)=>'<div class="'+(w?'warn':'')+'"><b class="'+(w?'amber':'green')+'">'+(w?'!':'✓')+'</b><span>'+s+'</span></div>';
+  let info=proof('Stesso conto, data, valuta e importo con segno.');
+  if(z.pair)info+=proof('Coincidono anche data valuta e causale.');
+  if(z.ref)info+=proof('Stesso riferimento bancario del bonifico.');
+  if(z.eq)info+=proof('Descrizioni identiche dopo la normalizzazione.');
+  else if(z.prefix)info+=proof('Il testo breve coincide con l’inizio di quello lungo dopo la normalizzazione.');
+  if(z.rows.length===2){
+   const [a,b]=z.rows.map(r=>(r.text||'').toUpperCase());let n=0;
+   while(n<a.length&&a[n]===b[n])n++;
+   if(a!==b)info+=proof('Prima differenza nel testo originale al carattere '+(n+1)+' (maiuscole ignorate).',true);
   }
-}
+  if(!z.match)info+=proof(z.multi?'Riscontri insufficienti per escludere una riga.':'Coincidenza nello stesso caricamento. Potrebbero essere operazioni distinte.',true);
+  if(z.locked)info+=proof('Esclusione bloccata. Sono presenti protezioni, note o collegamenti da preservare.',true);
+  el('Sheet').innerHTML='<div class="between"><h2>'+esc(z.cat)+'</h2>'+mark(z.ref?'red':z.match?'amber':'muted',z.ref?'Stesso riferimento':z.match?'Forte somiglianza':'Coincidenza')+'</div><p>'+date(z.date)+' · '+acct(z)+'</p><div class="amountline">'+signed(z.amount,z.currency)+' <small>× '+z.rows.length+' righe</small></div><div class="verify">'+info+'</div>'+
+   '<h3>'+(can?'Quale registrazione vuoi conservare?':'Registrazioni a confronto')+'</h3><div class="src">'+z.rows.map((r,i)=>'<label><strong>'+(can?'<input type="radio" name="qKeep" value="'+i+'" '+(i===keep?'checked':'')+'>':'')+date(r.imported)+'</strong><span>'+esc(r.file)+'</span><small>Riga '+esc(r.row??'—')+' · Lettore '+esc(r.reader||'—')+'</small><small>'+esc(type(r.type))+' · '+esc(r.category||'Senza categoria')+'</small><small>Valuta '+date(r.value)+' · '+esc(r.reason||'—')+'</small><small>'+(r.text||'').length+' caratteri · '+r.len+' normalizzati</small></label>').join('')+'</div>'+
+   '<details><summary>Confronta le descrizioni originali</summary>'+z.rows.map(r=>'<p>Riga '+esc(r.row??'—')+'</p><code>'+esc(r.text||'—')+'</code>').join('')+'</details>'+
+   (can?'<div class="result">'+line('Totale registrato',signed(2*z.amount,z.currency))+line('Dopo l’esclusione',signed(z.amount,z.currency))+line('Variazione del flusso',signed(-z.amount,z.currency))+'</div>':'')+
+   '<div class="actions">'+(can?button('drop','Escludi la copia','primary'):'')+button('real',z.rows.length===2?'Entrambe valide':'Tutte valide','minor')+button('later','Rimanda')+'</div>';
+  el('Sheet').onchange=e=>{if(e.target.name==='qKeep')keep=Number(e.target.value)};
+ }
+
+ function groupTitle(r){
+  const before=type(r.current_type),after=type(r.expected_type);
+  return before+' · '+(r.current_category_name||'Senza categoria')+' → '+after+' · '+(r.expected_category_name||'Senza categoria');
+ }
+ function classification(){
+  el('Summary').hidden=active!==1;
+  if(active!==1)return;
+  const rows=coherenceData?.rows||[],map=new Map();
+  for(const r of rows.filter(r=>r.coherence_status==='MISALIGNED')){
+   const key=groupTitle(r),g=map.get(key)||{n:0,sum:0,critical:false};
+   g.n++;g.sum+=Math.round(100*Math.abs(Number(r.amount)));g.critical ||= r.current_type!==r.expected_type;map.set(key,g);
+  }
+  const sets=[...map].sort((a,b)=>Number(b[1].critical)-Number(a[1].critical)||b[1].sum-a[1].sum);
+  el('Summary').innerHTML=!coherenceData?'':'<div class="panel"><div class="between"><h2>Se applicassimo oggi le regole</h2>'+button('allissues','Mostra tutti gli esiti')+'</div><p>Prima i cambi di tipo, poi le differenze di categoria, metodo o controparte. Importi in valore assoluto. La verifica non modifica i movimenti.</p>'+
+    (sets.map(([key,g],i)=>'<div class="listrow"><b class="'+(g.critical?'red':'amber')+'">'+g.n+'</b><div><strong>'+esc(key)+'</strong><small>'+fmt(g.sum)+' · '+(g.critical?'Cambia il tipo di movimento':'Tipo invariato')+'</small></div>'+button('issue'+i,issue===key?'In vista':'Dettagli')+'</div>').join('')||'<p>Nessun disallineamento nel dettaglio.</p>')+
+    (rows.length>=1000?'<p>Riepilogo limitato ai primi 1.000 esiti.</p>':'')+'</div>';
+  el('Summary').querySelectorAll('[data-q^="issue"]').forEach((b,i)=>b.onclick=()=>{issue=sets[i][0];classification();renderCoherence();$('coherenceTable').scrollIntoView({block:'start'})});
+ }
+ function register(){
+  const open=history().filter(h=>!h.undone);
+  const delta=open.filter(h=>h.action==='drop'&&h.currency==='EUR').reduce((n,h)=>n-h.amount,0);
+  el('Work').innerHTML='<section class="panel"><h2>Registro delle decisioni sui duplicati</h2><div class="krow"><div><small>Decisioni attive</small><b>'+open.length+'</b></div><div><small>Variazione del flusso in euro</small><b>'+signed(delta)+'</b></div></div><p>Solo esclusioni confermate. Annulla una decisione per riportare il caso in verifica. Se hai escluso una copia, verrà ripristinata anche nei movimenti.</p>'+
+   (history().map(h=>'<div class="listrow"><div><strong>'+label(h)+'</strong><small>'+acct(h)+' · '+stamp(h.at)+'</small><small>'+({later:'Rimandato',real:'Righe valide',drop:'Copia esclusa'})[h.action]+(h.action==='drop'?' · '+esc(h.excluded)+' (riga '+esc(h.row??'—')+') · Conservata da '+esc(h.kept):'')+'</small></div>'+(h.undone?mark('muted','Annullata · '+stamp(h.undone)):button('undo'+h.id,h.action==='later'?'Riprendi':'Annulla decisione'))+'</div>').join('')||'<p class="empty">Nessuna decisione registrata.</p>')+'</section>';
+ }
+ function impact(){
+  const pairs=groups().filter(g=>g.match&&g.currency==='EUR');
+  const inc=pairs.filter(g=>g.amount>0),out=pairs.filter(g=>g.amount<0),sum=a=>a.reduce((s,z)=>s+z.amount,0);
+  pop('Quanto può cambiare lo storico?','<p>Ipotesi su tutti i conti, con una sola copia per coppia ad alta somiglianza in euro, incluse le coppie protette.</p>'+
+   line('Entrate potenzialmente doppie · '+inc.length,fmt(sum(inc)))+line('Di cui stipendi',fmt(sum(inc.filter(g=>g.salary))))+
+   line('Uscite potenzialmente doppie · '+out.length,fmt(-sum(out)))+line('Possibile rettifica netta',signed(-sum(pairs)))+
+   '<p>La variazione riguarda la somma dei movimenti. I filtri, i giroconti e i saldi di riferimento possono cambiare l’effetto sui singoli report. Il Piano approvato rimane invariato.</p>');
+ }
+ async function load(){
+  const n=++epoch;
+  el('Status').textContent='Verifica dello storico…';el('Refresh').disabled=true;
+  try{
+   const fresh=await rpc('dashboard_quality_v1');
+   if(n!==epoch)return;
+   if(!Array.isArray(fresh?.groups)||!Array.isArray(fresh?.history))throw Error('Risposta incompleta');
+   data=fresh;
+   el('Status').textContent='Archivio completo · '+nfmt(data.total)+' movimenti · Ultimo movimento '+date(data.last);
+   render();
+  }catch(e){if(n===epoch){data=null;render();el('Status').textContent='Verifica non disponibile. Riprova con Aggiorna.';if(active===0||active===3)el('Work').textContent=e.message||'Errore di caricamento'}}
+  finally{if(n===epoch)el('Refresh').disabled=false}
+ }
+ let reviewEpoch=0;
+ async function review(){
+  const n=++reviewEpoch;
+  issue='all';coherenceData=null;classState='…';merchantState='…';top();classification();
+  for(const k of ['cohCoherent','cohMisaligned','cohProtected','cohMissing','cohMcc','cohConflicts'])$(k).textContent='—';
+  $('coherenceTable').textContent='Controllo delle classificazioni in corso…';
+  $('duplicateTable').textContent='Ricerca controparti in corso…';
+  const partners=rpc('dashboard_counterparty_duplicate_suggestions_v1').then(rows=>{
+   if(n!==reviewEpoch)return;duplicateSuggestions=rows||[];merchantState=duplicateSuggestions.length;duplicateSuggestionsError=null;renderDuplicateSuggestions();top()
+  }).catch(e=>{if(n===reviewEpoch){merchantState='—';$('duplicateTable').textContent=e.message;top()}});
+  try{
+   const [c,s]=await Promise.all([rpc('dashboard_classification_coherence_v1'),rpc('dashboard_classification_engine_status_v1')]);
+   if(n!==reviewEpoch)return;
+   coherenceData=c;engineStatus=s;renderCoherence();classification();
+  }catch(e){if(n===reviewEpoch){coherenceData=null;classState='—';$('coherenceTable').textContent=e.message||'Controllo non disponibile'}}
+  if(n===reviewEpoch)top();
+  await partners;
+ }
+ let refreshQueue=Promise.resolve();
+ function refreshAfterDecision(){
+  refreshQueue=refreshQueue.then(async()=>{
+   await loadAll();
+   if(!$('tab-coherence').classList.contains('hidden')&&!$('appView').classList.contains('hidden'))await review();
+  }).catch(()=>{el('Feedback').textContent='Decisione salvata. Ricarica la pagina per aggiornare i dati.'});
+ }
+ async function submit(){
+  if(!pending||busy)return;
+  const req=pending;
+  busy=true;el('Confirm').disabled=true;el('Close').disabled=true;
+  try{
+   await rpc('dashboard_quality_decide_v1',req);
+  }catch(e){
+   el('DialogError').textContent=e.message||'Esito incerto. Chiudi e aggiorna il registro prima di riprovare.';
+   busy=false;el('Close').disabled=false;return;
+  }
+  pending=null;el('Modal').close();el('Close').disabled=false;selected=null;keep=0;
+  if(req.p_action==='undo'){active=0;filter='all';find=''}
+  el('Feedback').textContent=req.p_action==='undo'?'Decisione annullata.':'Decisione salvata nel registro.';
+  try{
+   await load();
+   if(req.p_action==='drop'||req.p_action==='undo'){coherenceData=null;classState='…';top();refreshAfterDecision()}
+  }finally{busy=false;el('Feedback').textContent=req.p_action==='undo'?'Decisione annullata.':'Decisione salvata nel registro.'}
+ }
+ function confirmBox(title,body,req){
+  pop(title,body+'<p class="qnote">Il registro conserva le decisioni. Potrai annullarle dopo la verifica.</p><div id="qDialogError" class="red" role="alert"></div><div class="actions"><button type="button" class="primary" data-q="confirm" id="qConfirm">Conferma</button>'+button('cancel','Indietro')+'</div>',req);
+ }
+ function act(k){
+  if(k==='cancel')return el('Modal').close();
+  if(k==='confirm')return submit();
+  if(k==='refresh'){load();review();loadImportDuplicateReviews();return}
+  if(k==='imports'){activateMainTab('overview');$('duplicateReviewPanel').scrollIntoView();return}
+  if(k==='impact'&&!data)return pop('Verifica in corso','<p>Attendi il caricamento dello storico oppure premi Aggiorna.</p>');
+  if(k==='help')return pop('Come si controlla','<p>Il confronto storico cerca righe dello stesso conto con data contabile, importo con segno e valuta identici. Comprende anche i file caricati prima del controllo ING.</p><h3>Quando puoi escludere una copia</h3><p>Servono due importazioni diverse, data valuta e causale coincidenti. Deve coincidere anche il riferimento bancario o la descrizione normalizzata, intera o come prefisso di almeno 40 caratteri. Si ignorano spazi, punteggiatura e maiuscole.</p><p>Confronta l’estratto conto prima di confermare. In presenza di protezioni o collegamenti, l’esclusione è bloccata. Con Rimanda ritrovi il caso nel registro.</p>'+button('impact','Impatto sul Controllo →'));
+  if(k==='impact'&&data)return impact();
+  if(k==='allissues'){issue='all';classification();renderCoherence();return}
+  if(k.startsWith('issue'))return;
+  if(k.startsWith('tab')||k.startsWith('filter')){
+   active=k.startsWith('tab')?Number(k.slice(3)):0;
+   if(k.startsWith('filter')){filter=k.slice(6);find='';selected=null}
+   render();return
+  }
+  if(k.startsWith('select')){selected=k.slice(6);keep=0;refresh();if(window.innerWidth<=810)el('Sheet').scrollIntoView();return}
+  if(busy){el('Feedback').textContent='Aggiornamento dei movimenti in corso. Attendi prima di confermare un’altra decisione.';return}
+  if(k.startsWith('undo')){
+   const h=history().find(x=>x.id===k.slice(4)&&!x.undone);if(!h)return;
+   return confirmBox('Riaprire il caso?','<p>'+label(h)+'</p>'+(h.action==='drop'?line('Ripristino del movimento',signed(h.amount,h.currency)):'<p>Gli importi resteranno invariati.</p>'),{p_key:h.id,p_action:'undo'});
+  }
+  const z=current();if(!z||!['real','later','drop'].includes(k))return;
+  const drop=k==='drop';if(drop&&(!z.match||z.locked))return;
+  const src=r=>esc(r.file)+' · riga '+esc(r.row??'—');
+  confirmBox(drop?'Confermi l’esclusione?':k==='real'?'Tutte le righe sono valide?':'Rimandare la verifica?',
+   '<p>'+label(z)+'<br>'+acct(z)+'</p>'+(drop?line('Conserva',src(z.rows[keep]))+line('Escludi',src(z.rows[1-keep]))+line('Variazione del flusso',signed(-z.amount,z.currency))+'<p>La copia sarà archiviata e uscirà dai movimenti e dai consuntivi. Il Piano rimane invariato.</p>':'<p>Gli importi resteranno invariati.</p>'),
+   {p_key:z.id,p_rev:z.rev,p_action:k,p_keep:drop?z.rows[keep].id:null});
+ }
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)act(b.dataset.q)});
+ el('Modal').oncancel=e=>{if(busy)e.preventDefault()};
+ el('Modal').onclose=()=>{pending=null};
+ return {load,review,visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
+  imports:n=>el('Imports').textContent=n==null?'Verifica import ING':n+' in attesa · Import ING',
+  clear(){epoch++;reviewEpoch++;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
+    for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary'])el(k).textContent='';
+    $('coherenceTable').textContent='';$('duplicateTable').textContent=''}
+ };
+})();
+
+async function loadCoherence(){await Promise.all([qualityPage.load(),qualityPage.review()])}
 function renderCoherence(){
   const s=coherenceData?.summary||{},rows=coherenceData?.rows||[],enabled=!!engineStatus?.auto_reclass_enabled;
   $('cohCoherent').textContent=nfmt(s.coherent||0);
@@ -1125,12 +1448,12 @@ function renderCoherence(){
   $('coherenceEngineText').textContent=enabled
     ?'Ogni modifica a regole, alias, categorie predefinite o MCC riallinea i movimenti non protetti.'
     :'Le differenze sotto sono solo un’anteprima: nessun movimento viene riallineato automaticamente.';
-  $('coherenceEnable').classList.toggle('hidden',enabled);
+
   $('coherenceDisable').classList.toggle('hidden',!enabled);
 
-  const visible=rows;
+  const visible=qualityPage.visible(rows);
   $('coherenceTable').innerHTML=visible.length
-    ?`<div class="table-wrap"><table class="table"><thead><tr><th>Stato</th><th>Data</th><th>Descrizione</th><th>Controparte</th><th>Categoria</th><th>Metodo</th><th>Regola prevista</th><th></th></tr></thead><tbody>${visible.map(r=>{
+    ?`<div class="table-wrap"><table class="table"><thead><tr><th>Stato</th><th>Data</th><th>Descrizione</th><th>Tipo attuale → previsto</th><th>Controparte</th><th>Categoria</th><th>Metodo</th><th>Regola prevista</th><th></th></tr></thead><tbody>${visible.map(r=>{
       const st=coherenceStatusInfo(r.coherence_status);
       const currentCp=r.current_merchant_name||'—',expectedCp=r.expected_merchant_name||'—';
       const currentCat=categoryPathById(r.current_category_id),expectedCat=categoryPathById(r.expected_category_id);
@@ -1149,21 +1472,9 @@ function renderCoherence(){
       const conflict=(Number(r.alias_conflicts||0)>0||Number(r.rule_conflicts||0)>0)
         ?`<div class="coherence-conflict small">Alias: ${nfmt(r.alias_conflicts||0)} conflitti · Regole: ${nfmt(r.rule_conflicts||0)}</div>`
         :'';
-      return `<tr><td><span class="pill ${st.cls}">${esc(st.label)}</span>${conflict}</td><td>${esc(r.transaction_date||'—')}</td><td><span class="mono">${esc(r.description||'—')}</span>${r.mcc_code?`<span class="mcc-help">MCC ${esc(mccReadable(r.mcc_code))}</span>`:''}</td><td>${coherenceValue(currentCp,expectedCp)}</td><td>${coherenceValue(currentCat,expectedCat)}</td><td>${method}</td><td>${rule}</td><td>${actions}</td></tr>`;
+      return `<tr><td><span class="pill ${st.cls}">${esc(st.label)}</span>${conflict}</td><td>${esc(r.transaction_date||'—')}</td><td><span class="mono">${esc(r.description||'—')}</span>${r.mcc_code?`<span class="mcc-help">MCC ${esc(mccReadable(r.mcc_code))}</span>`:''}</td><td>${coherenceValue(r.current_type,r.expected_type)}</td><td>${coherenceValue(currentCp,expectedCp)}</td><td>${coherenceValue(currentCat,expectedCat)}</td><td>${method}</td><td>${rule}</td><td>${actions}</td></tr>`;
     }).join('')}</tbody></table></div>`
     :'<div class="msg">Nessuna anomalia: tutti i movimenti automatici sono coerenti con la configurazione corrente.</div>';
-}
-async function enableClassificationEngine(){
-  const s=coherenceData?.summary||{};
-  const changed=Number(s.misaligned||0);
-  if(!confirm(`Attivare il motore e riallineare ora i movimenti non protetti? Il controllo corrente indica ${nfmt(changed)} movimenti da riallineare. I movimenti “Manuale protetto” resteranno invariati.`))return;
-  const btn=$('coherenceEnable');setBusy(btn,true,'Riallineamento');msg($('coherenceMsg'),'');
-  try{
-    const r=await rpc('dashboard_set_classification_engine_v1',{p_enabled:true,p_reclassify:true});
-    const rr=r?.reclassification||{};
-    msg($('coherenceMsg'),`Motore attivato. Controllati ${nfmt(rr.checked||0)} movimenti; riallineati ${nfmt(rr.changed||0)}.`);
-    coherenceData=null;await loadMovementsData();await loadCoherence();
-  }catch(e){msg($('coherenceMsg'),e.message,true)}finally{setBusy(btn,false)}
 }
 async function disableClassificationEngine(){
   const btn=$('coherenceDisable');setBusy(btn,true,'Disattivo');msg($('coherenceMsg'),'');
@@ -1181,6 +1492,8 @@ async function coherenceUnlock(id){
   }catch(e){msg($('coherenceMsg'),e.message,true)}
 }
 async function coherenceReclassify(id){
+  const r=coherenceData?.rows?.find(x=>x.id===id);
+  if(!r||!confirm('Confermi il riallineamento di questo movimento?\n'+r.transaction_date+' · '+r.amount+' €\n'+r.current_type+' → '+r.expected_type+'\n'+(r.current_category_name||'—')+' → '+(r.expected_category_name||'Senza categoria')))return;
   try{
     await rpc('dashboard_reclassify_transaction_v1',{p_transaction_id:id});
     await loadMovementsData();await loadCoherence();
@@ -1307,7 +1620,7 @@ async function loadImportDuplicateReviews(){
  try{
   const result=await rpc('dashboard_ing_duplicate_reviews_v1',{p_limit:100});
   pendingDuplicateReviews=Array.isArray(result?.rows)?result.rows:[];
-  const total=Number(result?.pending_count||pendingDuplicateReviews.length);
+  const total=Number(result?.pending_count||pendingDuplicateReviews.length);qualityPage.imports(total);
   if(!total){panel.innerHTML='<div class="duplicate-review-clear">✓ Nessun potenziale duplicato ING in attesa di conferma.</div>';return}
   panel.innerHTML='<div class="duplicate-review-heading"><div><strong>Potenziali duplicati ING da verificare · '+nfmt(total)+'</strong>'+
    '<p>Stesso conto, data e importo (con segno). Questi movimenti sono temporaneamente <b>fuori da consuntivi, budget e previsioni</b>, finché non decidi.</p></div>'+
@@ -1327,7 +1640,7 @@ async function loadImportDuplicateReviews(){
    '</div></div>').join('')+
    (total>pendingDuplicateReviews.length?'<p class="muted small">Visualizzati '+nfmt(pendingDuplicateReviews.length)+' di '+nfmt(total)+' casi; risolvi i primi per caricare gli altri.</p>':'');
  }catch(e){
-  panel.innerHTML='<div class="msg error">Impossibile verificare i duplicati da confermare: '+esc(e.message||'Errore')+' <button type="button" class="btn ghost compact" data-duplicate-review-refresh>Riprova</button></div>';
+  qualityPage.imports(null);panel.innerHTML='<div class="msg error">Impossibile verificare i duplicati da confermare: '+esc(e.message||'Errore')+' <button type="button" class="btn ghost compact" data-duplicate-review-refresh>Riprova</button></div>';
  }
 }
 async function resolveImportDuplicateReview(id,decision,button){
@@ -1660,7 +1973,7 @@ function rulePrioritySelectValue(value){
 }
 function futureAutomationInfo(row){
   if(row?.manual_lock){
-    return {key:'PROTECTED',label:'Manuale protetto',cls:'manual-protected',target:null,id:null,title:'Questa classificazione è protetta e non viene modificata dalla pipeline automatica. Puoi rimuovere la protezione dal pannello Rivedi o dalla pagina Coerenza.'};
+    return {key:'PROTECTED',label:'Manuale protetto',cls:'manual-protected',target:null,id:null,title:'Questa classificazione è protetta e non viene modificata dalla pipeline automatica. Puoi rimuovere la protezione dal pannello Rivedi o dalla pagina Qualità dei dati.'};
   }
   const rulePriority=Number(row?.matching_rule_priority??-1);
   const aliasFull=!!row?.has_matching_alias&&!!row?.alias_category_matches;
@@ -2876,7 +3189,7 @@ async function saveParsingRule(){
       p_id:$('parsingRuleId').value||null,p_name:$('parsingRuleName').value.trim(),...args,
       p_confidence:Number($('parsingRuleConfidence').value||0.95),p_priority:Number($('parsingRulePriority').value||100),p_is_active:$('parsingRuleActive').checked
     });
-    const rr=saved?.reclassification||{},suffix=rr.enabled?` Riallineati ${nfmt(rr.changed||0)} movimenti.`:' Motore automatico disattivato: verifica Coerenza prima del riallineamento.';
+    const rr=saved?.reclassification||{},suffix=rr.enabled?` Riallineati ${nfmt(rr.changed||0)} movimenti.`:' Motore automatico disattivato: verifica Qualità dei dati prima del riallineamento.';
     msg($('parsingRuleMsg'),'Regola parsing salvata.'+suffix);
     await loadMovementsData();setCatalogTab('parsing',false);resetParsingRule();
   }catch(e){msg($('parsingRuleMsg'),e.message,true)}finally{setBusy(btn,false)}
@@ -2896,7 +3209,7 @@ function activateMainTab(name){
   ['overview','categorization','coherence','catalogs'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==name));
   syncDashboardProcessNavigation(name);
   window.BudgetFamilyNavigation?.select(name==='overview'&&!$('importUploadPanel').classList.contains('hidden')?'import':name);
-  if(name==='coherence'&&!coherenceData)loadCoherence();
+  if(name==='coherence'){qualityPage.load();if(!openingDashboard)qualityPage.review()}
 }
 function openAutomationTarget(kind,id){
   activateMainTab('catalogs');
@@ -4544,7 +4857,7 @@ $('classProject')?.addEventListener('change',()=>{updateClassificationPipelineSt
 $('coherenceRefresh').onclick=loadCoherence;
 $('duplicateRefresh').onclick=loadCoherence;
 $('duplicateTable').addEventListener('click',e=>{const b=e.target.closest('[data-merge-counterparty]');if(b)mergeSuggestedCounterparty(b)});
-$('coherenceEnable').onclick=enableClassificationEngine;
+
 $('coherenceDisable').onclick=disableClassificationEngine;
 $('coherenceTable').addEventListener('click',e=>{
   const unlock=e.target.closest('[data-coherence-unlock]');if(unlock){coherenceUnlock(unlock.dataset.coherenceUnlock);return}

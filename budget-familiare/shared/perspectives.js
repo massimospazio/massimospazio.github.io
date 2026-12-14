@@ -46,7 +46,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     overview: ["Panoramica dati", "?tab=overview", '[data-tab="overview"]'],
     import: ["Importa", "?tab=import", "#processImportTab"],
     categorization: ["Movimenti e verifica", "?tab=categorization", '[data-tab="categorization"]'],
-    coherence: ["Coerenza", "?tab=coherence", '[data-tab="coherence"]'],
+    coherence: ["Qualità dei dati", "?tab=coherence", '[data-tab="coherence"]'],
     flow: ["Flusso economico", "reporting/?view=flow", "#scenarioViewTab"],
     cashflow: ["Cash flow", "reporting/?view=cashflow", "#cashflowViewTab"],
     analysis: ["Analisi storico", "reporting/?view=analysis", "#reportingViewTab"],
