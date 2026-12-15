@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.6.0-20261214"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.6.0-20261214">
-<script src="shared/perspectives.js?v=74.6.0-20261214"></script>
+<script src="shared/app-config.js?v=74.7.0-20261215"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.7.0-20261215">
+<script src="shared/perspectives.js?v=74.7.0-20261215"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -338,6 +338,29 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
 #qRoot .sheet .actions button{min-height:36px}
 
 </style>
+<style>
+#qRoot [hidden]{display:none!important}
+#qRoot .qlevels{display:flex;gap:7px;margin:6px 0 16px;flex-wrap:wrap}
+#qRoot .qlevels button{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:9px 13px;border:1px solid var(--rule);border-radius:11px;background:var(--paper)}
+#qRoot .qlevels button span{font-size:12px;letter-spacing:.03em;padding:3px 6px;border-radius:6px;background:var(--bg);color:var(--sub)}
+#qRoot .qlevels button[aria-pressed=true]{color:white;background:#344ab0;border-color:#344ab0}
+#qRoot .qlevels button[aria-pressed=true] span{background:#ffffff30;color:white}
+#qRoot .tiles button[aria-pressed=true]{border-color:var(--bar);box-shadow:inset 0 -3px 0 var(--bar);background:var(--lite)}
+#qRoot #qTools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0;color:var(--sub);font-size:14px}
+#qRoot .qmonitor .listrow{flex-wrap:wrap}
+#qRoot .qmonitor .listrow>div{min-width:min(100%,240px)}
+#qRoot .qmonitor .listrow small{font-size:13px;line-height:1.55}
+#qRoot .qmonitor h3,#qRoot dialog h3{margin:17px 0 4px}
+#qRoot .qmonitor a{color:var(--blue);font-weight:600}
+#qRoot .qaccount,#qRoot .qrec,#qRoot .qentry{border-bottom:1px solid var(--rule);padding:4px 0 13px}
+#qRoot .qrec summary{font-size:15px}
+#qRoot .qrec summary .qmark{display:inline-block}
+#qRoot #qPrefs input{width:94px;padding:7px;border:1px solid var(--rule);border-radius:7px;color:var(--ink);background:var(--bg)}
+#qRoot .qclean{margin:16px 0;color:var(--sub)}
+#qRoot .qlevels button:hover{border-color:var(--bar)}
+@media(max-width:700px){#qRoot .qlevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#qRoot .qlevels button{font-size:12px;flex-direction:column;justify-content:center;padding:8px 4px;gap:4px}#qRoot .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#qRoot .tiles button{min-width:0}#qRoot .qmonitor .panel{padding:12px}}
+#qRoot .qlevels .qbadge{background:#ffedc5;color:#794706;border-radius:20px;min-width:22px;font-size:12px;padding:2px 6px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -632,9 +655,9 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
         <div class="qlinks"><button type="button" class="text" data-q="imports" id="qImports">Verifica import ING</button>
         <button type="button" class="text" data-q="help">Come si controlla ⓘ</button>
         <button type="button" class="text" data-q="refresh" id="qRefresh">↻ Aggiorna</button></div></div>
-        <div id="qTiles" class="tiles"></div><div class="subnav" id="qNav"></div>
+        <div class="qlevels" id="qLevels" aria-label="Priorità dei controlli"></div><div id="qTiles" class="tiles"></div><div id="qTools" hidden></div><div class="subnav" id="qNav"></div>
         <div id="qFeedback" role="status"></div><div id="qWork"></div><div id="qSummary"></div>
-        <div class="qlinks"><button type="button" class="text" data-q="impact">Impatto sul Controllo →</button></div>
+        <div id="qImpact" class="qlinks"><button type="button" class="text" data-q="impact">Impatto sul Controllo →</button></div>
         <dialog id="qModal" aria-labelledby="qTitle"><div class="between"><h2 id="qTitle"></h2><button id="qClose" type="button" data-q="cancel" aria-label="Chiudi">×</button></div><div id="qContent"></div></dialog>
       </div>
       <div id="qClasses" class="hidden">
@@ -1248,7 +1271,221 @@ const qualityPage=(()=>{
   pending=request;el('Title').textContent=title;el('Content').innerHTML=body;
   if(!el('Modal').open)el('Modal').showModal();el('Modal').scrollTop=0;el('Close').focus();
  }
+ // Read-only checks. Monetary calculations use cents; dates are Rome calendar days.
+ const monitorDefaults={stale:14,grace:5,percent:75,minimum:50,days:90};
+ const preferenceKey='bf-quality-thresholds-v1';
+ const ranges={stale:[1,90],grace:[0,20],percent:[10,500],minimum:[1,5000],days:[7,180]};
+ function sane(p){
+  return Object.fromEntries(Object.entries(ranges).map(([k,[lo,hi]])=>[k,Number.isInteger(p?.[k])&&p[k]>=lo&&p[k]<=hi?p[k]:monitorDefaults[k]]));
+ }
+ function preferences(){try{return sane(JSON.parse(localStorage.getItem(preferenceKey)))}catch{return {...monitorDefaults}}}
+ const day=s=>Date.parse(s+'T00:00:00Z')/86400000;
+ const median=values=>{const a=[...values].sort((a,b)=>a-b),mid=a.length>>1;return a.length%2?a[mid]:(a[mid-1]+a[mid])/2};
+ function shiftMonth(s,n,preferred){
+  const [y,m,d]=s.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1+n,Math.min(preferred??d,new Date(Date.UTC(y,m+n,0)).getUTCDate()))).toISOString().slice(0,10);
+ }
+ function analyse(v,p,duplicates=[]){
+  const today=day(v.today),accounts=v.accounts.map(a=>({...a,age:a.last_day?today-day(a.last_day):null,
+   attention:!a.last_day||today-day(a.last_day)>p.stale||a.empty_months.length>0}));
+  const files=v.files.map(f=>({...f,attention:!!f.problems||f.gap!==0||!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)}));
+  const balances=accounts.map(a=>{
+   const checks=v.balances.filter(b=>b.account_id===a.id).map(b=>({...b,
+    estimate:b.previous?b.initial+b.flow:null,delta:b.previous?b.observed-b.initial-b.flow:null}));
+   return {...a,checks,current:checks[0],attention:checks[0]?.delta!==0};
+  });
+  const splits=v.splits.map(s=>({...s,remaining:s.amount-s.allocated,
+   bad:s.wrong_sign||s.gross>Math.abs(s.amount)||(s.amount!==s.allocated&&!s.categorized)}));
+  const anomalies=[],regular=[];
+  const uncertain=new Set(duplicates.filter(g=>g.match).flatMap(g=>g.rows.map(r=>r.id)));
+  let evaluated=0;
+  for(const s of v.series){
+   const account=accounts.find(a=>a.id===s.account_id);if(!account)continue;
+   const base={label:account.label,category:s.category,merchant:s.merchant,direction:s.direction};
+   const points=s.points.filter(x=>!uncertain.has(x[2]));
+   for(let i=5;i<points.length;i++){
+    const [d,amount,id]=points[i];if(today-day(d)>=p.days)continue;
+    const start=shiftMonth(d,-12);
+    const prev=points.slice(0,i).filter(x=>x[0]>=start&&x[0]<d);
+    if(prev.length<5)continue;
+    evaluated++;
+    const center=median(prev.map(x=>x[1])),mad=median(prev.map(x=>Math.abs(x[1]-center)));
+    const diff=amount-center;
+    if(Math.abs(diff)>=Math.max(p.minimum*100,center*p.percent/100,4.4478*mad)){
+     anomalies.push({...base,d,amount,id,diff,center,n:prev.length,mad,prev:prev.slice(-6).reverse()});
+    }
+   }
+   // Restrict missing-payment alerts to regular bills and income, not ordinary frequent shopping.
+   if(!/stipendi|pension[eai]|mutu[oi]|prestit[oi]|rate\b|finanziament|affitt|energia|elettricit|gas\b|acqua|telefon|internet|utenze|bollett|abbonament|streaming|assicurazion|canone|condominio/i.test(s.category))continue;
+   const recurring=s.points;
+   const buckets=new Map();
+   const separate=/prestiti|rate\b|telefon|internet|streaming|abbonament/i.test(s.category)&&
+    new Set(recurring.map(x=>x[0].slice(0,7))).size<recurring.length;
+   for(const x of recurring){
+    const k=separate?x[1]:0;
+    if(!buckets.has(k))buckets.set(k,[]);
+    buckets.get(k).push(x);
+   }
+   for(const a of buckets.values()){
+    const history=a.slice(-3);if(history.length<3)continue;
+    const [first,second,last]=history.map(x=>x[0]);
+    const step=[1,2,3].find(n=>Math.abs(day(shiftMonth(first,n))-day(second))<=8&&Math.abs(day(shiftMonth(second,n))-day(last))<=8);
+    if(!step||history.some(x=>uncertain.has(x[2])))continue;
+    const preferred=median(history.map(x=>Number(x[0].slice(-2))));
+    let due=shiftMonth(last,step,preferred);
+    if(Math.abs(day(due)-day(shiftMonth(last,step)))>10)due=shiftMonth(last,step);
+    const late=today-day(due);
+    if(late>180)continue;
+    const state=late<=p.grace?'next':!account.last_day||day(account.last_day)<day(due)+p.grace?'wait':'missing';
+    regular.push({...base,due,late,state,step,last,through:account.last_day,history,typical:median(history.map(x=>x[1]))});
+   }
+  }
+  anomalies.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||b.d.localeCompare(a.d));
+  regular.sort((a,b)=>a.due.localeCompare(b.due));
+  return {accounts,files,balances,splits,anomalies,regular,evaluated};
+ }
+ // End of pure quality calculations.
+
+ let level=1,section=0,monitor=null,results=null,monitorError='',prefs=preferences();
+ const warnCount=a=>a.filter(x=>x.attention).length;
+ function metrics(){
+  if(!results)return [];
+  const {accounts,files,balances,splits,regular,anomalies,evaluated}=results;
+  const bad=splits.filter(x=>x.bad).length,missing=regular.filter(r=>r.state==='missing').length;
+  const wait=regular.filter(r=>r.state==='wait').length;
+  const delta=balances.filter(a=>a.current?.delta!=null&&a.current.delta!==0).length;
+  return level===2?[
+   ['Importazioni',warnCount(accounts)+warnCount(files),warnCount(accounts)+' conti · '+warnCount(files)+' file da verificare','amber'],
+   ['Saldi',delta,'Scarti più recenti · '+balances.filter(a=>a.current?.delta==null).length+' non confrontabili',delta?'red':warnCount(balances)?'amber':'green'],
+   ['Controparti',merchantState,'Possibili duplicati in anagrafica','blue'],
+   ['Split',bad,'Su '+splits.length+' movimenti ripartiti','red']
+  ]:[
+   ['Importi insoliti',anomalies.length,evaluated+' confronti in '+prefs.days+' giorni','amber'],
+   ['Ricorrenze mancanti',missing,'Oltre '+prefs.grace+' giorni di tolleranza','amber'],
+   ['Da aggiornare',wait,'Copertura insufficiente','blue'],
+   ['Prossime scadenze',regular.length-wait-missing,'Incluse quelle in tolleranza','blue']
+  ];
+ }
+ function monitorTop(){
+  const notices=results?['',warnCount(results.accounts)+warnCount(results.files)+results.balances.filter(a=>a.current?.delta!=null&&a.current.delta!==0).length+results.splits.filter(s=>s.bad).length+(typeof merchantState==='number'?merchantState:0),results.anomalies.length+results.regular.filter(r=>r.state==='missing').length]:[];
+  el('Levels').innerHTML=['Verifiche di base','Completezza e saldi','Anomalie e ricorrenze'].map((t,i)=>'<button type="button" aria-pressed="'+(level===i+1)+'" data-q="level'+(i+1)+'"><span>P'+(i+1)+'</span>'+t+(notices[i]?'<b class="qbadge" title="Segnalazioni da esaminare">'+notices[i]+'</b>':i&&monitorError?'<b>!</b>':'')+'</button>').join('');
+  el('Impact').hidden=level!==1;el('Nav').hidden=level!==1;el('Tiles').hidden=level!==1&&!results;
+  el('Tools').innerHTML=level===1?'':'<span>'+ (level===2?'Tutti i conti · Intero storico':'Conti attivi · Verifica al '+date(monitor?.today))+'</span>'+button('thresholds','Soglie e criteri ⓘ');
+  el('Tools').hidden=level===1;
+  if(level===1)return;
+  el('Tiles').innerHTML=metrics().map(([t,n,sub,c],i)=>'<button type="button" data-q="metric'+i+'" aria-pressed="'+(i===section)+'" class="tilebutton"><span class="label">'+t+' <span>→</span></span><b class="'+(n===0&&c!=='blue'&&!(level===2&&i===1)?'green':c)+'">'+n+'</b><small>'+sub+'</small></button>').join('');
+ }
+ async function fetchMonitor(n){
+  monitorError='';monitor=results=null;
+  if(level!==1)render();
+  try{
+   const fresh=await rpc('dashboard_quality_monitor_v1');
+   if(n!==epoch)return;
+   if(!fresh?.today||!['accounts','files','splits','balances','series'].every(k=>Array.isArray(fresh[k])))throw Error('Dati incompleti');
+   monitor=fresh;
+  }catch(e){if(n===epoch)monitorError=e.message||'Riprova tra poco.'}
+ }
+ function recalculate(){
+  if(monitor&&data)results=analyse(monitor,prefs,groups());
+  else if(!data)monitorError='Verifica duplicati non disponibile. Riprova con Aggiorna.';
+ }
+ const card=(h,p,body)=>'<div class="panel"><h2>'+h+'</h2><p>'+p+'</p>'+body+'</div>';
+ const item=(title,body,badge,action='')=>'<div class="listrow"><div><strong>'+title+'</strong><small>'+body+'</small></div>'+badge+action+'</div>';
+ const clean=t=>'<p class="qclean">'+t+'</p>';
+ const movementsLink=(id,t='Apri movimento')=>button('move:'+id,t);
+ const fileName=f=>esc(f.filename||'Importazione')+' · '+date(f.d);
+ function importsView(){
+  const {accounts,files}=results;
+  const warning=files.filter(f=>f.attention),good=files.filter(f=>!f.attention);
+  const filesList=a=>a.map(f=>item(fileName(f),esc(f.label)+'<br>'+f.posted+' movimenti attivi + '+f.archived+' copie archiviate · '+(f.declared??'—')+' registrati all’importazione',
+   mark(f.attention?'amber':'green',[f.problems?f.problems+' righe segnalate':'',f.gap==null?'Totale assente':f.gap?'Scarto di '+f.gap+' righe':'',!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)?esc(f.status):''].filter(Boolean).join(' · ')||'Conteggi coerenti'),button('file:'+f.id,'Apri file'))).join('');
+  return card('Fino a quando sono aggiornati i conti?','Segnalo i mesi interi senza movimenti dalla prima operazione e le pause oltre '+prefs.stale+' giorni. Anche un conto poco usato può risultare fermo.',
+   accounts.map(a=>item(esc(a.label),a.last_day?'Dal '+date(a.first_day)+' al '+date(a.last_day)+' · '+a.movements+' movimenti'+(a.empty_months.length?'<br>Mesi senza operazioni · '+a.empty_months.map(x=>date(x).slice(3)).join(', '):''):'Nessuna operazione disponibile',
+    mark(a.attention?'amber':'green',!a.last_day?'Da avviare':a.age+' giorni dall’ultimo movimento'))).join('')+button('upload','Importa un estratto conto →'))+
+   card('Controllo dei file','Confronto fra righe importate, movimenti attivi e copie archiviate. Gli scarti già riconosciuti come duplicati non sono errori. Le segnalazioni di lettura vanno verificate nel file originale.',
+    (filesList(warning)||clean('Nessuna incongruenza nei conteggi dei file.'))+'<details><summary>Altri file · '+good.length+'</summary>'+filesList(good)+'</details>');
+ }
+ function checkRow(b){
+  return item(date(b.previous)+' → '+date(b.d),'Saldo iniziale '+signed(b.initial)+' · Movimenti '+signed(b.flow)+'<br>Ricostruito <b>'+signed(b.estimate)+'</b> · Rilevato <b>'+signed(b.observed)+'</b>',mark(b.delta?'red':'green',b.delta?'Scarto '+signed(b.delta):'Riconciliato'),button('interval:'+b.account_id+':'+b.d,'Verifica calcolo'));
+ }
+ function balanceView(){
+  return card('Il saldo coincide con i movimenti?','Scarto = saldo rilevato meno saldo ricostruito. Si parte dal saldo precedente di fine giornata e si sommano i movimenti del conto dal giorno successivo fino alla nuova rilevazione inclusa. Un valore positivo indica più liquidità del previsto.',
+   results.balances.map(a=>{
+    const checked=a.checks.filter(b=>b.previous);
+    return '<div class="qaccount"><h3>'+esc(a.label)+'</h3>'+(checked.length?checkRow(checked[0]):'<p>'+(a.current?'Una rilevazione al '+date(a.current.d)+' · '+signed(a.current.observed)+'. Serve un secondo saldo.':'Servono due saldi rilevati in date diverse.')+'</p>')+
+    (checked.length>1?'<details><summary>Intervalli precedenti · '+(checked.length-1)+'</summary>'+checked.slice(1).map(checkRow).join('')+'</details>':'')+
+    (!a.report?'<small>Conto fuori dal perimetro del Piano per la registrazione dei saldi.</small>':'')+'</div>';
+   }).join('')+'<p>Per registrare i saldi del Piano apri Liquidità dei conti, poi Dettaglio e saldi.</p><a href="reporting/?view=control">Vai a Controllo →</a>');
+ }
+ function splitView(){
+  const rows=[...results.splits].sort((a,b)=>Number(b.bad)-Number(a.bad));
+  return card('Le quote rispettano il movimento?','Il residuo rimane sulla categoria principale. Segnalo quote nulle, di segno opposto, superiori al totale o residui senza categoria.',
+   rows.map(s=>item(esc(s.category)+' · '+signed(s.amount,s.currency)+' · '+date(s.d),esc(s.label)+'<br>'+s.parts+' quote · Ripartito '+signed(s.allocated,s.currency)+' · Residuo '+signed(s.remaining,s.currency),
+    mark(s.bad?'red':s.remaining?'blue':'green',s.wrong_sign?'Segno o quota errati':s.gross>Math.abs(s.amount)?'Totale superato':s.bad?'Residuo senza categoria':s.remaining?'Parziale valido':'Completo'),movementsLink(s.id))).join('')||clean('Nessun movimento ripartito.'));
+ }
+ const subject=r=>esc(r.category)+' · '+esc(r.merchant);
+ function unusualView(){
+  const a=results.anomalies;
+  return card('Quali importi si discostano dal solito?','Confronto tra operazioni in euro sullo stesso conto, con la stessa controparte, categoria e direzione. Servono almeno 5 precedenti nei 12 mesi prima del movimento. Sono esclusi i sospetti duplicati con forte somiglianza.',
+   a.map((r,i)=>item(subject(r)+' · '+signed(r.amount*r.direction)+' · '+date(r.d),esc(r.label)+'<br>Mediana '+fmt(r.center)+' su '+r.n+' precedenti · Differenza in valore assoluto '+fmt(Math.abs(r.diff)),mark('amber',(r.diff>0?'+':'−')+Math.round(Math.abs(r.diff/r.center)*100)+'%'),button('compare:'+i,'Confronta'))).join('')||
+    clean(results.evaluated?'Nessun importo oltre le soglie.':'Nessuna serie con storico sufficiente per il confronto.'));
+ }
+ function missingView(){
+  const state=['','missing','wait','next'][section];
+  const msg={missing:['Quali operazioni attese non risultano?','Il conto ha movimenti almeno fino al termine della tolleranza. Verifica sull’estratto se la ricorrenza è cessata, è in ritardo o è stata classificata diversamente.'],
+    wait:['Dove serve un estratto più recente?','L’ultimo movimento precede il termine della tolleranza. Per ora la ricorrenza è esclusa dai casi mancanti.'],
+    next:['Quali ricorrenze sono attese?','Stime basate sulle ultime tre operazioni regolari. Sono incluse le scadenze ancora nei giorni di tolleranza.']}[state];
+  const a=results.regular.filter(x=>x.state===state);
+  return card(...msg,(a.map(r=>'<details class="qrec"><summary>'+subject(r)+' · '+date(r.due)+' · '+signed(r.typical*r.direction)+' '+mark(state==='missing'?'amber':'blue',state==='missing'?r.late+' giorni di ritardo':state==='wait'?'Import da verificare':r.late>=0?'In tolleranza':'Attesa')+'</summary><p>'+esc(r.label)+' · '+['','Mensile','Bimestrale','Trimestrale'][r.step]+' · Ultima operazione del conto '+date(r.through)+'</p>'+r.history.map(([d,n,id])=>line(date(d)+' · '+signed(n*r.direction),movementsLink(id))).join('')+'</details>').join('')||
+   clean(results.regular.length?'Nessuna ricorrenza in questo gruppo.':'Nessuna serie regolare riconosciuta.'))+(state==='wait'?button('upload','Importa estratto →'):''));
+ }
+ function renderMonitor(){
+  if(!results){el('Work').textContent=monitorError?'Controllo non disponibile. '+monitorError:'Calcolo dei controlli in corso…';return}
+  el('Work').innerHTML='<div class="qmonitor">'+(level===2?[importsView,balanceView,()=>'',splitView][section]():section?missingView():unusualView())+'</div>';
+ }
+ function thresholds(){
+  const fields={stale:'Pausa importazioni · giorni',grace:'Tolleranza ricorrenze · giorni',percent:'Variazione minima · %',minimum:'Differenza minima · €',days:'Finestra importi · giorni'};
+  pop('Soglie e criteri','<p>Le impostazioni valgono su questo dispositivo. Il Piano e le registrazioni restano invariati.</p><form id="qPrefs">'+Object.entries(fields).map(([k,t])=>'<label class="item">'+t+'<input type="number" name="'+k+'" min="'+ranges[k][0]+'" max="'+ranges[k][1]+'" required step="1" value="'+prefs[k]+'"></label>').join('')+'<div class="actions"><button class="primary" type="submit">Applica</button>'+button('defaults','Ripristina valori iniziali')+'</div></form><h3>Importi insoliti</h3><p>La differenza dalla mediana deve raggiungere sia la soglia in euro sia quella percentuale. Per ridurre i falsi allarmi deve anche superare la normale variabilità della serie (3 deviazioni robuste, pari a circa 4,45 volte lo scarto assoluto mediano).</p><h3>Ricorrenze</h3><p>Stipendi, pensioni, mutui, prestiti, affitti, utenze, assicurazioni e abbonamenti. Cerco tre date consecutive a 1, 2 o 3 mesi di distanza con una variazione fino a 8 giorni. Per più rate o abbonamenti mensili presso la stessa controparte distinguo gli importi. Stimo la prossima data dal giorno mediano e mostro l’importo mediano. Oltre 180 giorni di ritardo considero la serie inattiva.</p>');
+  el('Prefs').onsubmit=e=>{
+   e.preventDefault();prefs=sane(Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)])));
+   try{localStorage.setItem(preferenceKey,JSON.stringify(prefs));el('Feedback').textContent='Soglie aggiornate su questo dispositivo.'}catch{el('Feedback').textContent='Soglie attive solo in questa sessione.'}
+   recalculate();el('Modal').close();render();
+  };
+ }
+
+ function monitorAction(k){
+  if(k.startsWith('level')||k.startsWith('metric')){
+   if(k.startsWith('level')){level=Number(k.slice(5));section=0}
+   else section=Number(k.slice(6));
+   el('Feedback').textContent='';render();return true;
+  }
+  if(k==='thresholds'){thresholds();return true}
+  if(k==='defaults'){for(const [key,value] of Object.entries(monitorDefaults))el('Prefs').elements[key].value=value;return true}
+  if(k==='upload'){openImportNavigation();return true}
+  if(k.startsWith('file:')){activateMainTab('overview');openImportDetail(k.slice(5));return true}
+  if(k.startsWith('move:')){
+   const row=catData?.movements?.find(x=>x.id===k.slice(5));
+   if(!row){pop('Movimento non disponibile','<p>Attendi il caricamento dei movimenti, poi aggiorna i dati.</p>');return true}
+   el('Modal').close();activateMainTab('categorization');openClassify(row);return true;
+  }
+  if(k.startsWith('interval:')){
+   const [,id,d]=k.split(':'),a=results.balances.find(x=>x.id===id),b=a.checks.find(x=>x.d===d);
+   const desc=new Map((catData?.movements||[]).map(r=>[r.id,r.description]));
+   pop('Riconciliazione del '+date(d),'<p>'+esc(a.label)+'</p>'+line('Saldo del '+date(b.previous),signed(b.initial))+line('Movimenti · '+b.entries.length,signed(b.flow))+line('Ricostruito',signed(b.estimate))+line('Rilevato',signed(b.observed))+line('Scarto',signed(b.delta))+
+    '<p>Sono inclusi i movimenti successivi alla prima rilevazione, fino al secondo saldo compreso. Verifica anche le date di contabilizzazione.</p>'+
+    b.entries.map(([id,d,n])=>'<div class="qentry">'+line(date(d),signed(n))+'<small>'+esc(desc.get(id)||'Movimento')+'</small> '+movementsLink(id,'Apri')+'</div>').join(''));
+   return true;
+  }
+  if(k.startsWith('compare:')){
+   const r=results.anomalies[Number(k.slice(8))];
+   pop('Confronto con lo storico','<p>'+subject(r)+' · '+esc(r.label)+'</p>'+line(date(r.d),signed(r.amount*r.direction))+line('Mediana su '+r.n+' precedenti',fmt(r.center))+line('Differenza di importo',signed(r.diff))+movementsLink(r.id)+'<h3>Ultimi precedenti</h3>'+r.prev.map(([d,n,id])=>line(date(d)+' · '+signed(n*r.direction),movementsLink(id,'Apri'))).join(''));
+   return true;
+  }
+  return false;
+ }
+
  function top(){
+  monitorTop();if(level!==1)return;
   const cross=groups().filter(z=>z.multi),pay=cross.filter(z=>z.salary&&z.match&&z.currency==='EUR');
   const changes=(coherenceData?.rows||[]).filter(r=>r.coherence_status==='MISALIGNED'&&r.current_type!==r.expected_type);
   const score=coherenceData?.summary?.misaligned;
@@ -1262,7 +1499,9 @@ const qualityPage=(()=>{
  }
  function render(){
   top();
-  el('Classes').classList.toggle('hidden',active!==1);el('Merchants').classList.toggle('hidden',active!==2);
+  el('Classes').classList.toggle('hidden',level!==1||active!==1);
+  el('Merchants').classList.toggle('hidden',!(level===1&&active===2||level===2&&section===2));
+  if(level!==1){el('Summary').hidden=true;renderMonitor();return}
   el('Summary').hidden=active!==1;el('Work').innerHTML='';
   if(active===1){classification();return}
   if(active===2)return;
@@ -1309,8 +1548,8 @@ const qualityPage=(()=>{
   return before+' · '+(r.current_category_name||'Senza categoria')+' → '+after+' · '+(r.expected_category_name||'Senza categoria');
  }
  function classification(){
-  el('Summary').hidden=active!==1;
-  if(active!==1)return;
+  el('Summary').hidden=level!==1||active!==1;
+  if(level!==1||active!==1)return;
   const rows=coherenceData?.rows||[],map=new Map();
   for(const r of rows.filter(r=>r.coherence_status==='MISALIGNED')){
    const key=groupTitle(r),g=map.get(key)||{n:0,sum:0,critical:false};
@@ -1338,6 +1577,7 @@ const qualityPage=(()=>{
  }
  async function load(){
   const n=++epoch;
+  const checking=fetchMonitor(n);
   el('Status').textContent='Verifica dello storico…';el('Refresh').disabled=true;
   try{
    const fresh=await rpc('dashboard_quality_v1');
@@ -1347,7 +1587,10 @@ const qualityPage=(()=>{
    el('Status').textContent='Archivio completo · '+nfmt(data.total)+' movimenti · Ultimo movimento '+date(data.last);
    render();
   }catch(e){if(n===epoch){data=null;render();el('Status').textContent='Verifica non disponibile. Riprova con Aggiorna.';if(active===0||active===3)el('Work').textContent=e.message||'Errore di caricamento'}}
-  finally{if(n===epoch)el('Refresh').disabled=false}
+  finally{
+   await checking;
+   if(n===epoch){el('Refresh').disabled=false;recalculate();if(level!==1)render();else top()}
+  }
  }
  let reviewEpoch=0;
  async function review(){
@@ -1396,6 +1639,8 @@ const qualityPage=(()=>{
   pop(title,body+'<p class="qnote">Il registro conserva le decisioni. Potrai annullarle dopo la verifica.</p><div id="qDialogError" class="red" role="alert"></div><div class="actions"><button type="button" class="primary" data-q="confirm" id="qConfirm">Conferma</button>'+button('cancel','Indietro')+'</div>',req);
  }
  function act(k){
+  if(monitorAction(k))return;
+  if(k==='help'&&level!==1){thresholds();return}
   if(k==='cancel')return el('Modal').close();
   if(k==='confirm')return submit();
   if(k==='refresh'){load();review();loadImportDuplicateReviews();return}
@@ -1428,8 +1673,8 @@ const qualityPage=(()=>{
  el('Modal').onclose=()=>{pending=null};
  return {load,review,visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
   imports:n=>el('Imports').textContent=n==null?'Verifica import ING':n+' in attesa · Import ING',
-  clear(){epoch++;reviewEpoch++;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
-    for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary'])el(k).textContent='';
+  clear(){epoch++;reviewEpoch++;level=1;section=0;monitor=results=null;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
+    for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary','Tools','Levels'])el(k).textContent='';
     $('coherenceTable').textContent='';$('duplicateTable').textContent=''}
  };
 })();
