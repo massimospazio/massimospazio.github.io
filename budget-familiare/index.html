@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.7.0-20261215"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.7.0-20261215">
-<script src="shared/perspectives.js?v=74.7.0-20261215"></script>
+<script src="shared/app-config.js?v=74.7.1-20261215"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.7.1-20261215">
+<script src="shared/perspectives.js?v=74.7.1-20261215"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -360,6 +360,14 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
 #qRoot .qlevels button:hover{border-color:var(--bar)}
 @media(max-width:700px){#qRoot .qlevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#qRoot .qlevels button{font-size:12px;flex-direction:column;justify-content:center;padding:8px 4px;gap:4px}#qRoot .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#qRoot .tiles button{min-width:0}#qRoot .qmonitor .panel{padding:12px}}
 #qRoot .qlevels .qbadge{background:#ffedc5;color:#794706;border-radius:20px;min-width:22px;font-size:12px;padding:2px 6px}
+</style>
+<style>
+#qRoot .qpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:10px 0}
+#qRoot .qmetric{min-width:0;background:var(--bg);border:1px solid var(--rule);border-radius:13px;padding:14px}
+#qRoot .qmetric .qnumber{font-size:clamp(23px,2.1vw,30px);font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums;margin:10px 0 2px}
+#qRoot .qmetric .qperiod{font-size:13px;color:var(--sub);margin-bottom:5px}
+#qRoot .qmetric .text{margin-top:10px}
+#qRoot .qbridge{font-size:13px;padding:4px 0}#qRoot .qbridge b{white-space:nowrap;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1292,7 +1300,15 @@ const qualityPage=(()=>{
   const balances=accounts.map(a=>{
    const checks=v.balances.filter(b=>b.account_id===a.id).map(b=>({...b,
     estimate:b.previous?b.initial+b.flow:null,delta:b.previous?b.observed-b.initial-b.flow:null}));
-   return {...a,checks,current:checks[0],attention:checks[0]?.delta!==0};
+   checks.sort((x,y)=>y.d.localeCompare(x.d));
+   const current=checks[0],periods=checks.filter(b=>b.previous);
+   // Each interval is (previous, d]. Intermediate snapshots are never added to the cash flow.
+   const first=periods.at(-1),flow=periods.reduce((sum,b)=>sum+b.flow,0);
+   const continuous=periods.every((b,i)=>i===0||periods[i-1].previous===b.d);
+   const cumulative=first&&continuous?{previous:first.previous,d:current.d,initial:first.initial,flow,
+    estimate:first.initial+flow,observed:current.observed,delta:current.observed-first.initial-flow}:null;
+   const discrepancy=!!(current?.delta||cumulative?.delta);
+   return {...a,checks,current,cumulative,discrepancy,attention:!cumulative||discrepancy};
   });
   const splits=v.splits.map(s=>({...s,remaining:s.amount-s.allocated,
    bad:s.wrong_sign||s.gross>Math.abs(s.amount)||(s.amount!==s.allocated&&!s.categorized)}));
@@ -1353,10 +1369,10 @@ const qualityPage=(()=>{
   const {accounts,files,balances,splits,regular,anomalies,evaluated}=results;
   const bad=splits.filter(x=>x.bad).length,missing=regular.filter(r=>r.state==='missing').length;
   const wait=regular.filter(r=>r.state==='wait').length;
-  const delta=balances.filter(a=>a.current?.delta!=null&&a.current.delta!==0).length;
+  const delta=balances.filter(a=>a.discrepancy).length;
   return level===2?[
    ['Importazioni',warnCount(accounts)+warnCount(files),warnCount(accounts)+' conti · '+warnCount(files)+' file da verificare','amber'],
-   ['Saldi',delta,'Scarti più recenti · '+balances.filter(a=>a.current?.delta==null).length+' non confrontabili',delta?'red':warnCount(balances)?'amber':'green'],
+   ['Saldi',delta,'Conti con scarti · '+balances.filter(a=>!a.cumulative).length+' non confrontabili',delta?'amber':warnCount(balances)?'amber':'green'],
    ['Controparti',merchantState,'Possibili duplicati in anagrafica','blue'],
    ['Split',bad,'Su '+splits.length+' movimenti ripartiti','red']
   ]:[
@@ -1367,7 +1383,7 @@ const qualityPage=(()=>{
   ];
  }
  function monitorTop(){
-  const notices=results?['',warnCount(results.accounts)+warnCount(results.files)+results.balances.filter(a=>a.current?.delta!=null&&a.current.delta!==0).length+results.splits.filter(s=>s.bad).length+(typeof merchantState==='number'?merchantState:0),results.anomalies.length+results.regular.filter(r=>r.state==='missing').length]:[];
+  const notices=results?['',warnCount(results.accounts)+warnCount(results.files)+results.balances.filter(a=>a.discrepancy).length+results.splits.filter(s=>s.bad).length+(typeof merchantState==='number'?merchantState:0),results.anomalies.length+results.regular.filter(r=>r.state==='missing').length]:[];
   el('Levels').innerHTML=['Verifiche di base','Completezza e saldi','Anomalie e ricorrenze'].map((t,i)=>'<button type="button" aria-pressed="'+(level===i+1)+'" data-q="level'+(i+1)+'"><span>P'+(i+1)+'</span>'+t+(notices[i]?'<b class="qbadge" title="Segnalazioni da esaminare">'+notices[i]+'</b>':i&&monitorError?'<b>!</b>':'')+'</button>').join('');
   el('Impact').hidden=level!==1;el('Nav').hidden=level!==1;el('Tiles').hidden=level!==1&&!results;
   el('Tools').innerHTML=level===1?'':'<span>'+ (level===2?'Tutti i conti · Intero storico':'Conti attivi · Verifica al '+date(monitor?.today))+'</span>'+button('thresholds','Soglie e criteri ⓘ');
@@ -1408,13 +1424,31 @@ const qualityPage=(()=>{
  function checkRow(b){
   return item(date(b.previous)+' → '+date(b.d),'Saldo iniziale '+signed(b.initial)+' · Movimenti '+signed(b.flow)+'<br>Ricostruito <b>'+signed(b.estimate)+'</b> · Rilevato <b>'+signed(b.observed)+'</b>',mark(b.delta?'red':'green',b.delta?'Scarto '+signed(b.delta):'Riconciliato'),button('interval:'+b.account_id+':'+b.d,'Verifica calcolo'));
  }
+ function balanceMetric(b,title,explain,key){
+  return '<section class="qmetric"><div class="between"><strong>'+title+'</strong>'+mark(b.delta?'amber':'green',b.delta?'Da verificare':'Riconciliato')+'</div>'+
+   '<small>'+explain+'</small><div class="qnumber '+(b.delta?'amber':'green')+'">'+signed(b.delta)+'</div>'+
+   '<div class="qperiod">'+date(b.previous)+' → '+date(b.d)+'</div>'+
+   line('Ricostruito',signed(b.estimate))+line('Rilevato',signed(b.observed))+
+   button(key,'Verifica calcolo →')+'</section>';
+ }
  function balanceView(){
-  return card('Il saldo coincide con i movimenti?','Scarto = saldo rilevato meno saldo ricostruito. Si parte dal saldo precedente di fine giornata e si sommano i movimenti del conto dal giorno successivo fino alla nuova rilevazione inclusa. Un valore positivo indica più liquidità del previsto.',
-   results.balances.map(a=>{
-    const checked=a.checks.filter(b=>b.previous);
-    return '<div class="qaccount"><h3>'+esc(a.label)+'</h3>'+(checked.length?checkRow(checked[0]):'<p>'+(a.current?'Una rilevazione al '+date(a.current.d)+' · '+signed(a.current.observed)+'. Serve un secondo saldo.':'Servono due saldi rilevati in date diverse.')+'</p>')+
-    (checked.length>1?'<details><summary>Intervalli precedenti · '+(checked.length-1)+'</summary>'+checked.slice(1).map(checkRow).join('')+'</details>':'')+
-    (!a.report?'<small>Conto fuori dal perimetro del Piano per la registrazione dei saldi.</small>':'')+'</div>';
+  return card('Il saldo coincide con i movimenti?','Scostamento = saldo rilevato meno saldo ricostruito. Il segno + indica un saldo maggiore del previsto, il segno − un saldo minore. Ogni conto con scarti viene contato una sola volta.',
+   [...results.balances].sort((a,b)=>Number(b.discrepancy)-Number(a.discrepancy)||Number(!!b.current)-Number(!!a.current)).map(a=>{
+    const checked=a.checks.filter(b=>b.previous),c=a.cumulative;
+    let view='<p>'+(a.current?'Una rilevazione al '+date(a.current.d)+' · '+signed(a.current.observed)+'. Serve un secondo saldo.':'Servono due saldi rilevati in date diverse.')+'</p>';
+    if(checked.length){
+     const only=checked.length===1;
+     const point=balanceMetric(a.current,only?'Puntuale e cumulato':'Scostamento puntuale',only?'Con due saldi i periodi coincidono.':'Dalla rilevazione precedente','interval:'+a.id+':'+a.current.d);
+     const total=only?'':c?balanceMetric(c,'Scostamento cumulato','Dalla prima rilevazione','cumulative:'+a.id):'<p>Intervalli incompleti. Cumulato non disponibile.</p>';
+     view='<div class="qpair">'+point+total+'</div>';
+     if(!only&&c){
+      const prior=c.delta-a.current.delta;
+      view+='<p class="qbridge">Scarto fino al '+date(a.current.previous)+' <b>'+signed(prior)+'</b> · Ultimo intervallo <b>'+signed(a.current.delta)+'</b> · Cumulato <b>'+signed(c.delta)+'</b></p>';
+     }
+    }
+    return '<div class="qaccount"><h3>'+esc(a.label)+'</h3>'+view+
+     (checked.length>1?'<details><summary>Intervalli precedenti · '+(checked.length-1)+'</summary>'+checked.slice(1).map(checkRow).join('')+'</details>':'')+
+     (!a.report?'<small>Conto fuori dal perimetro del Piano per la registrazione dei saldi.</small>':'')+'</div>';
    }).join('')+'<p>Per registrare i saldi del Piano apri Liquidità dei conti, poi Dettaglio e saldi.</p><a href="reporting/?view=control">Vai a Controllo →</a>');
  }
  function splitView(){
@@ -1468,10 +1502,21 @@ const qualityPage=(()=>{
    if(!row){pop('Movimento non disponibile','<p>Attendi il caricamento dei movimenti, poi aggiorna i dati.</p>');return true}
    el('Modal').close();activateMainTab('categorization');openClassify(row);return true;
   }
+  if(k.startsWith('cumulative:')){
+   const account=results.balances.find(x=>x.id===k.slice(11)),b=account?.cumulative;
+   if(!b)return true;
+   const periods=account.checks.filter(x=>x.previous).reverse();
+   pop('Scostamento cumulato','<p>'+esc(account.label)+'</p>'+line('Primo saldo · '+date(b.previous),signed(b.initial))+
+    line('Somma dei movimenti',signed(b.flow))+line('Ricostruito',signed(b.estimate))+
+    line('Rilevato · '+date(b.d),signed(b.observed))+line('Scostamento cumulato',signed(b.delta))+
+    '<h3>Come si compone lo scarto</h3><p>Il cumulato somma gli scarti con il loro segno. Differenze opposte possono compensarsi. Apri un intervallo per controllare i movimenti.</p>'+
+    periods.map(x=>line(button('interval:'+account.id+':'+x.d,date(x.previous)+' → '+date(x.d)),signed(x.delta))).join(''));
+   return true;
+  }
   if(k.startsWith('interval:')){
    const [,id,d]=k.split(':'),a=results.balances.find(x=>x.id===id),b=a.checks.find(x=>x.d===d);
    const desc=new Map((catData?.movements||[]).map(r=>[r.id,r.description]));
-   pop('Riconciliazione del '+date(d),'<p>'+esc(a.label)+'</p>'+line('Saldo del '+date(b.previous),signed(b.initial))+line('Movimenti · '+b.entries.length,signed(b.flow))+line('Ricostruito',signed(b.estimate))+line('Rilevato',signed(b.observed))+line('Scarto',signed(b.delta))+
+   pop('Scostamento puntuale al '+date(d),'<p>'+esc(a.label)+'</p>'+line('Saldo del '+date(b.previous),signed(b.initial))+line('Movimenti · '+b.entries.length,signed(b.flow))+line('Ricostruito',signed(b.estimate))+line('Rilevato',signed(b.observed))+line('Scostamento puntuale',signed(b.delta))+
     '<p>Sono inclusi i movimenti successivi alla prima rilevazione, fino al secondo saldo compreso. Verifica anche le date di contabilizzazione.</p>'+
     b.entries.map(([id,d,n])=>'<div class="qentry">'+line(date(d),signed(n))+'<small>'+esc(desc.get(id)||'Movimento')+'</small> '+movementsLink(id,'Apri')+'</div>').join(''));
    return true;
@@ -1671,7 +1716,7 @@ const qualityPage=(()=>{
  root.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)act(b.dataset.q)});
  el('Modal').oncancel=e=>{if(busy)e.preventDefault()};
  el('Modal').onclose=()=>{pending=null};
- return {load,review,visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
+ return {load,review,openBalances(){level=2;section=1},visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
   imports:n=>el('Imports').textContent=n==null?'Verifica import ING':n+' in attesa · Import ING',
   clear(){epoch++;reviewEpoch++;level=1;section=0;monitor=results=null;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
     for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary','Tools','Levels'])el(k).textContent='';
@@ -4233,6 +4278,7 @@ function openCategoryDependencyTarget(index){
 }
 function openDashboardTabFromUrl(){
   const p=new URLSearchParams(window.location.search),tab=p.get('tab');
+  if(tab==='coherence'&&p.get('quality')==='balances')qualityPage.openBalances();
   if(tab==='import')openImportNavigation();
   else if(['overview','categorization','coherence','catalogs'].includes(tab))activateMainTab(tab);
 }
