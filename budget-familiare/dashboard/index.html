@@ -16,7 +16,7 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.7.1-20261215"></script>
+<script src="shared/app-config.js?v=74.7.2-20261220"></script>
 <link rel="stylesheet" href="shared/perspectives.css?v=74.7.1-20261215">
 <script src="shared/perspectives.js?v=74.7.1-20261215"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
@@ -292,6 +292,21 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
 #qRoot .actions button.text{margin-left:auto}
 #qRoot .minor{border:1px solid var(--rule);border-radius:9px;padding:10px 13px;font-weight:600}
 #qRoot .panel+.panel:not(.sheet){margin-top:14px}
+#qRoot .continuity-scroll{overflow:auto;margin:12px 0}
+#qRoot .continuity-table{border-collapse:separate;border-spacing:4px;min-width:100%;width:max-content;font-size:13px}
+#qRoot .continuity-table th{background:var(--paper);text-align:center;white-space:nowrap;padding:4px 6px;color:var(--sub)}
+#qRoot .continuity-table th:first-child{position:sticky;left:0;z-index:1;text-align:left;min-width:145px;max-width:170px;white-space:normal}
+#qRoot .continuity-table .qmonth{display:block;width:100%;min-width:59px;padding:6px 4px;text-align:center;font-weight:700;border:1px solid var(--rule);border-radius:7px;white-space:nowrap}
+#qRoot .continuity-table .qmonth:hover{border-color:currentColor}
+#qRoot :is(.qmonth,.continuity-key).covered{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}
+#qRoot :is(.qmonth,.continuity-key).gap{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,var(--paper))}
+#qRoot :is(.qmonth,.continuity-key).seen{color:var(--blue);background:var(--lite)}
+#qRoot :is(.qmonth,.continuity-key).outside{color:var(--sub);background:var(--bg);font-weight:400}
+#qRoot .qmonth.quiet{color:var(--sub);background:var(--paper)}
+#qRoot .continuity-legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#qRoot .continuity-key{padding:3px 8px;border-radius:6px;font-size:12px;font-weight:650}
+@media(max-width:520px){#qRoot .continuity-table th:first-child{min-width:104px;max-width:112px}}
+
 #qRoot .listrow{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--rule);padding:14px 0;font-size:14px}
 #qRoot .listrow:last-child{border:0}
 #qRoot .listrow>b{min-width:72px;font-size:22px}
@@ -1294,8 +1309,14 @@ const qualityPage=(()=>{
   return new Date(Date.UTC(y,m-1+n,Math.min(preferred??d,new Date(Date.UTC(y,m+n,0)).getUTCDate()))).toISOString().slice(0,10);
  }
  function analyse(v,p,duplicates=[]){
-  const today=day(v.today),accounts=v.accounts.map(a=>({...a,age:a.last_day?today-day(a.last_day):null,
-   attention:!a.last_day||today-day(a.last_day)>p.stale||a.empty_months.length>0}));
+  const today=day(v.today),accounts=v.accounts.map(a=>{
+   const statements=v.continuity?.[a.id]?.statements||[];
+   const covered_until=statements.reduce((last,[,end])=>end>last?end:last,'');
+   const lastKnown=covered_until>(a.last_day||'')?covered_until:a.last_day;
+   const age=lastKnown?today-day(lastKnown):null;
+   const empty_months=a.empty_months.filter(m=>!statements.some(([start,end])=>start<=m&&day(end)>=day(shiftMonth(m,1))-1));
+   return {...a,covered_until,empty_months,age,attention:age===null||age>=p.stale||empty_months.length>0};
+  });
   const files=v.files.map(f=>({...f,attention:!!f.problems||f.gap!==0||!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)}));
   const balances=accounts.map(a=>{
    const checks=v.balances.filter(b=>b.account_id===a.id).map(b=>({...b,
@@ -1360,9 +1381,55 @@ const qualityPage=(()=>{
   regular.sort((a,b)=>a.due.localeCompare(b.due));
   return {accounts,files,balances,splits,anomalies,regular,evaluated};
  }
+ const isoDay=n=>new Date(n*86400000).toISOString().slice(0,10);
+ function continuityModel(v,threshold,allMonths){
+  if(!v?.continuity)return null;
+  const today=day(v.today),thisMonth=v.today.slice(0,7)+'-01';
+  const recent=shiftMonth(thisMonth,-11);
+  const accounts=v.accounts.map(a=>{
+   const source=v.continuity[a.id]||{days:[],statements:[]};
+   const counts=new Map(source.days.map(([d,n])=>[day(d),Number(n)]));
+   const statements=source.statements.map(([from,to])=>[day(from),day(to)]);
+   const first=Math.min(...counts.keys(),...statements.map(([from])=>from));
+   return {...a,counts,statements,first};
+  });
+  const first=Math.min(...accounts.map(a=>a.first));
+  const firstMonth=Number.isFinite(first)?isoDay(first).slice(0,7)+'-01':recent;
+  const months=[];
+  for(let m=allMonths&&firstMonth<recent?firstMonth:recent;m<=thisMonth;m=shiftMonth(m,1))months.push(m);
+  const rows=accounts.map(a=>{
+   const gaps=[];
+   const confirmed=n=>a.statements.some(([from,to])=>from<=n&&n<=to);
+   const recordGap=(from,to)=>{if(to-from+1>=threshold)gaps.push({from,to});};
+   let gapStart=null;
+   // Include pauses that started before the displayed period.
+   for(let n=a.first;n<=today;n++){
+    if(a.counts.has(n)||confirmed(n)){
+     if(gapStart!==null)recordGap(gapStart,n-1);
+     gapStart=null;
+    }else if(gapStart===null)gapStart=n;
+   }
+   if(gapStart!==null)recordGap(gapStart,today);
+   const cells=months.map(m=>{
+    const from=day(m),to=Math.min(day(shiftMonth(m,1))-1,today);
+    let count=0,coveredDays=0;
+    for(let n=from;n<=to;n++){
+     count+=a.counts.get(n)||0;
+     if(confirmed(n))coveredDays++;
+    }
+    const pauses=gaps.filter(g=>g.from<=to&&g.to>=from),closed=m!==thisMonth;
+    const missingMonth=closed&&from>=a.first&&count===0&&coveredDays===0;
+    const state=to<a.first?'outside':coveredDays===to-from+1?'covered':pauses.length||missingMonth?'gap':count?'seen':'quiet';
+    return {m,from,to,count,coveredDays,pauses,closed,state};
+   });
+   return {id:a.id,label:a.label,cells};
+  });
+  return {rows,months,canExpand:firstMonth<recent};
+ }
  // End of pure quality calculations.
 
- let level=1,section=0,monitor=null,results=null,monitorError='',prefs=preferences();
+ let level=1,section=0,monitor=null,results=null,monitorError='',prefs=preferences(),allContinuityMonths=false;
+ let continuity=null;
  const warnCount=a=>a.filter(x=>x.attention).length;
  function metrics(){
   if(!results)return [];
@@ -1371,7 +1438,7 @@ const qualityPage=(()=>{
   const wait=regular.filter(r=>r.state==='wait').length;
   const delta=balances.filter(a=>a.discrepancy).length;
   return level===2?[
-   ['Importazioni',warnCount(accounts)+warnCount(files),warnCount(accounts)+' conti · '+warnCount(files)+' file da verificare','amber'],
+   ['Importazioni e continuità',warnCount(accounts)+warnCount(files),warnCount(accounts)+' conti · '+warnCount(files)+' file da verificare','amber'],
    ['Saldi',delta,'Conti con scarti · '+balances.filter(a=>!a.cumulative).length+' non confrontabili',delta?'amber':warnCount(balances)?'amber':'green'],
    ['Controparti',merchantState,'Possibili duplicati in anagrafica','blue'],
    ['Split',bad,'Su '+splits.length+' movimenti ripartiti','red']
@@ -1392,7 +1459,7 @@ const qualityPage=(()=>{
   el('Tiles').innerHTML=metrics().map(([t,n,sub,c],i)=>'<button type="button" data-q="metric'+i+'" aria-pressed="'+(i===section)+'" class="tilebutton"><span class="label">'+t+' <span>→</span></span><b class="'+(n===0&&c!=='blue'&&!(level===2&&i===1)?'green':c)+'">'+n+'</b><small>'+sub+'</small></button>').join('');
  }
  async function fetchMonitor(n){
-  monitorError='';monitor=results=null;
+  monitorError='';monitor=results=continuity=null;
   if(level!==1)render();
   try{
    const fresh=await rpc('dashboard_quality_monitor_v1');
@@ -1402,7 +1469,10 @@ const qualityPage=(()=>{
   }catch(e){if(n===epoch)monitorError=e.message||'Riprova tra poco.'}
  }
  function recalculate(){
-  if(monitor&&data)results=analyse(monitor,prefs,groups());
+  if(monitor&&data){
+   results=analyse(monitor,prefs,groups());
+   continuity=continuityModel(monitor,prefs.stale,allContinuityMonths);
+  }
   else if(!data)monitorError='Verifica duplicati non disponibile. Riprova con Aggiorna.';
  }
  const card=(h,p,body)=>'<div class="panel"><h2>'+h+'</h2><p>'+p+'</p>'+body+'</div>';
@@ -1410,12 +1480,51 @@ const qualityPage=(()=>{
  const clean=t=>'<p class="qclean">'+t+'</p>';
  const movementsLink=(id,t='Apri movimento')=>button('move:'+id,t);
  const fileName=f=>esc(f.filename||'Importazione')+' · '+date(f.d);
+ const monthName=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric',timeZone:'UTC'});
+ const monthShort=new Intl.DateTimeFormat('it-IT',{month:'short',year:'2-digit',timeZone:'UTC'});
+ const continuityLabels={covered:'Copertura verificata',gap:'Pausa da verificare',seen:'Movimenti presenti',quiet:'Nessun movimento',outside:'Storico non disponibile'};
+ const continuityMarks={covered:'✓',gap:'!'};
+ function continuityView(){
+  const v=continuity;
+  if(!v)return card('Continuità dei movimenti','Dati della timeline non disponibili. Riprova con Aggiorna.','');
+  if(!v.rows.length)return card('Continuità dei movimenti','Nessun conto attivo.','');
+  const months=v.months.map(m=>'<th scope="col" title="'+esc(monthName.format(day(m)*86400000))+'">'+esc(monthShort.format(day(m)*86400000))+'</th>').join('');
+  const rows=v.rows.map(a=>'<tr><th scope="row">'+esc(a.label)+'</th>'+a.cells.map(c=>{
+   const name=monthName.format(c.from*86400000);
+   const description=a.label+' · '+name+' · '+continuityLabels[c.state]+(c.state==='outside'?'':' · '+nfmt(c.count)+' movimenti')+(c.closed?'':' · mese in corso');
+   const symbol=continuityMarks[c.state];
+   const value=c.state==='outside'?'—':(symbol?symbol+' ':'')+nfmt(c.count);
+   return '<td><button type="button" class="qmonth '+c.state+'" data-q="continuity:'+esc(a.id)+':'+c.m+
+    '" aria-label="'+esc(description)+'" title="'+esc(description)+'">'+value+'</button></td>';
+  }).join('')+'</tr>').join('');
+  const legend=['covered','seen','gap','quiet','outside'].map(k=>'<span class="continuity-key '+k+'">'+
+   (continuityMarks[k]?continuityMarks[k]+' ':'')+continuityLabels[k]+'</span>').join('');
+  return '<section class="panel"><div class="between"><h2>Continuità dei movimenti</h2>'+
+   (v.canExpand?button('continuity-range',allContinuityMonths?'Ultimi 12 mesi':'Intero storico'):'')+'</div>'+
+   '<p>Ogni cella mostra il numero di operazioni per data contabile. Apri un mese per vedere i dettagli.</p>'+
+   '<div class="continuity-legend">'+legend+'</div><div id="qTimeline" class="continuity-scroll" tabindex="0" role="region" aria-label="Timeline dei movimenti per conto">'+
+   '<table class="continuity-table" aria-label="Movimenti mensili per conto"><thead><tr><th scope="col">Conto</th>'+months+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<p>Le pause di almeno '+prefs.stale+' giorni e i mesi chiusi senza movimenti né copertura verificata sono da controllare. La copertura è verificata sui PDF trimestrali acquisiti e riscontrati. Il mese in corso si ferma a oggi.</p></section>';
+ }
+ function continuityDetails(id,month){
+  const a=continuity?.rows.find(x=>x.id===id),c=a?.cells.find(x=>x.m===month);
+  if(!c)return;
+  const formatDay=n=>date(isoDay(n));
+  const pauses=c.pauses.map(g=>line(formatDay(g.from)+' → '+formatDay(g.to),nfmt(g.to-g.from+1)+' giorni')).join('');
+  let detail='';
+  if(c.state==='outside')detail='<p>Il periodo precede la prima operazione o il primo estratto verificato disponibile per questo conto.</p>';
+  else if(c.state==='gap')detail='<p>Controlla l’estratto del conto per capire se il periodo era senza operazioni o se manca un’importazione.</p>';
+  pop(monthName.format(c.from*86400000),'<p>'+esc(a.label)+' · '+continuityLabels[c.state]+'</p>'+
+   line('Periodo osservato',formatDay(c.from)+' → '+formatDay(c.to))+
+   (c.state==='outside'?'':line('Movimenti registrati',nfmt(c.count))+line('Giorni coperti da estratti verificati',nfmt(c.coveredDays)+' su '+nfmt(c.to-c.from+1)))+
+   (pauses?'<h3>Pause da verificare</h3>'+pauses:'')+detail);
+ }
  function importsView(){
   const {accounts,files}=results;
   const warning=files.filter(f=>f.attention),good=files.filter(f=>!f.attention);
   const filesList=a=>a.map(f=>item(fileName(f),esc(f.label)+'<br>'+f.posted+' movimenti attivi + '+f.archived+' copie archiviate · '+(f.declared??'—')+' registrati all’importazione',
    mark(f.attention?'amber':'green',[f.problems?f.problems+' righe segnalate':'',f.gap==null?'Totale assente':f.gap?'Scarto di '+f.gap+' righe':'',!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)?esc(f.status):''].filter(Boolean).join(' · ')||'Conteggi coerenti'),button('file:'+f.id,'Apri file'))).join('');
-  return card('Fino a quando sono aggiornati i conti?','Segnalo i mesi interi senza movimenti dalla prima operazione e le pause oltre '+prefs.stale+' giorni. Anche un conto poco usato può risultare fermo.',
+  return continuityView()+card('Fino a quando sono aggiornati i conti?','Segnalo i mesi interi senza movimenti dalla prima operazione e le pause di almeno '+prefs.stale+' giorni. Anche un conto poco usato può risultare fermo.',
    accounts.map(a=>item(esc(a.label),a.last_day?'Dal '+date(a.first_day)+' al '+date(a.last_day)+' · '+a.movements+' movimenti'+(a.empty_months.length?'<br>Mesi senza operazioni · '+a.empty_months.map(x=>date(x).slice(3)).join(', '):''):'Nessuna operazione disponibile',
     mark(a.attention?'amber':'green',!a.last_day?'Da avviare':a.age+' giorni dall’ultimo movimento'))).join('')+button('upload','Importa un estratto conto →'))+
    card('Controllo dei file','Confronto fra righe importate, movimenti attivi e copie archiviate. Gli scarti già riconosciuti come duplicati non sono errori. Le segnalazioni di lettura vanno verificate nel file originale.',
@@ -1476,6 +1585,8 @@ const qualityPage=(()=>{
  function renderMonitor(){
   if(!results){el('Work').textContent=monitorError?'Controllo non disponibile. '+monitorError:'Calcolo dei controlli in corso…';return}
   el('Work').innerHTML='<div class="qmonitor">'+(level===2?[importsView,balanceView,()=>'',splitView][section]():section?missingView():unusualView())+'</div>';
+  const timeline=el('Timeline');
+  if(timeline)timeline.scrollLeft=timeline.scrollWidth-timeline.clientWidth;
  }
  function thresholds(){
   const fields={stale:'Pausa importazioni · giorni',grace:'Tolleranza ricorrenze · giorni',percent:'Variazione minima · %',minimum:'Differenza minima · €',days:'Finestra importi · giorni'};
@@ -1492,6 +1603,18 @@ const qualityPage=(()=>{
    if(k.startsWith('level')){level=Number(k.slice(5));section=0}
    else section=Number(k.slice(6));
    el('Feedback').textContent='';render();return true;
+  }
+  if(k==='continuity-range'){
+   allContinuityMonths=!allContinuityMonths;
+   continuity=continuityModel(monitor,prefs.stale,allContinuityMonths);
+   render();
+   el('Work').querySelector('[data-q="continuity-range"]')?.focus();
+   return true;
+  }
+  if(k.startsWith('continuity:')){
+   const [,id,month]=k.split(':');
+   continuityDetails(id,month);
+   return true;
   }
   if(k==='thresholds'){thresholds();return true}
   if(k==='defaults'){for(const [key,value] of Object.entries(monitorDefaults))el('Prefs').elements[key].value=value;return true}
@@ -1629,7 +1752,7 @@ const qualityPage=(()=>{
    if(n!==epoch)return;
    if(!Array.isArray(fresh?.groups)||!Array.isArray(fresh?.history))throw Error('Risposta incompleta');
    data=fresh;
-   el('Status').textContent='Archivio completo · '+nfmt(data.total)+' movimenti · Ultimo movimento '+date(data.last);
+   el('Status').textContent=nfmt(data.total)+' movimenti in archivio · Ultimo movimento '+date(data.last);
    render();
   }catch(e){if(n===epoch){data=null;render();el('Status').textContent='Verifica non disponibile. Riprova con Aggiorna.';if(active===0||active===3)el('Work').textContent=e.message||'Errore di caricamento'}}
   finally{
@@ -1718,7 +1841,7 @@ const qualityPage=(()=>{
  el('Modal').onclose=()=>{pending=null};
  return {load,review,openBalances(){level=2;section=1},visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
   imports:n=>el('Imports').textContent=n==null?'Verifica import ING':n+' in attesa · Import ING',
-  clear(){epoch++;reviewEpoch++;level=1;section=0;monitor=results=null;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
+  clear(){epoch++;reviewEpoch++;level=1;section=0;monitor=results=continuity=null;allContinuityMonths=false;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
     for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary','Tools','Levels'])el(k).textContent='';
     $('coherenceTable').textContent='';$('duplicateTable').textContent=''}
  };
