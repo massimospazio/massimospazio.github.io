@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.1-20261220"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.1-20261220">
-<script src="shared/perspectives.js?v=74.8.1-20261220"></script>
+<script src="shared/app-config.js?v=74.8.2-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.2-20261221">
+<script src="shared/perspectives.js?v=74.8.2-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -211,6 +211,10 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 .duplicate-review-compare small{font-size:11px;color:#5c7088}.duplicate-review-compare strong{font-size:12px;color:#263f5b;overflow-wrap:anywhere}
 .duplicate-review-actions{display:flex;gap:8px;flex-wrap:wrap}.duplicate-review-actions .btn{white-space:normal}
 @media(max-width:650px){.duplicate-review-compare{grid-template-columns:1fr}.duplicate-review-heading{flex-direction:column}}
+.account-iban-dialog{width:min(460px,calc(100% - 24px));border:1px solid var(--line);border-radius:14px;padding:20px;background:#fff;color:var(--text);box-shadow:var(--shadow)}
+.account-iban-dialog::backdrop{background:rgba(15,23,42,.55)}
+.account-iban-dialog h2{margin:0}
+.account-iban-dialog .input{width:100%;min-width:0}
 </style>
 <style>
 .purchase-financing-controls{display:grid;grid-template-columns:minmax(200px,1fr) minmax(140px,190px) auto;gap:8px;align-items:center;margin:6px 0}
@@ -725,9 +729,36 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
         <button class="catalog-subtab" data-catalog-tab="mcc">MCC <span id="catalogCountMcc" class="count">—</span></button>
         <button class="catalog-subtab" data-catalog-tab="rules">Regole <span id="catalogCountRules" class="count">—</span></button>
         <button class="catalog-subtab" data-catalog-tab="parsing">Parsing <span id="catalogCountParsing" class="count">—</span></button>
+        <button class="catalog-subtab" data-catalog-tab="accounts">Conti e IBAN</button>
       </div>
 
       <div class="grid catalog-grid">
+        <div class="catalog-panel" data-catalog-panel="accounts">
+          <div class="card stack catalog-card">
+            <div class="section-title">
+              <div><h2>Conti e IBAN</h2><p>Gli IBAN dei conti ING e Trade Republic servono a riconoscere i giroconti nei prossimi import.</p></div>
+              <button id="accountIbanReload" class="btn ghost compact" type="button">Aggiorna</button>
+            </div>
+            <div id="accountIbanStatus" role="status" aria-live="polite"></div>
+            <div id="accountIbanTable"></div>
+          </div>
+          <dialog id="accountIbanDialog" class="account-iban-dialog" aria-labelledby="accountIbanTitle">
+            <form id="accountIbanForm" class="stack">
+              <div><h2 id="accountIbanTitle">IBAN del conto</h2><p id="accountIbanDetail" class="muted small"></p></div>
+              <div class="field">
+                <label for="accountIbanInput">IBAN completo</label>
+                <input id="accountIbanInput" class="input mono" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+              </div>
+              <div id="accountIbanError" role="alert"></div>
+              <div class="toolbar">
+                <button id="accountIbanSave" class="btn" type="submit">Salva IBAN</button>
+                <button id="accountIbanCancel" class="btn ghost" type="button">Annulla</button>
+                <button id="accountIbanRemove" class="btn danger hidden" type="button">Rimuovi IBAN</button>
+              </div>
+            </form>
+          </dialog>
+        </div>
+
         <div class="catalog-panel active" data-catalog-panel="categories">
           <div class="card stack catalog-card category-v71">
             <div class="catalog-intro"><div><h2 style="margin:0 0 4px">Categorie</h2><div class="muted small">L1 solo strutturali, L2 assegnabili. Le dropdown usano gli L1 come intestazioni e impediscono la creazione di L3.</div></div></div>
@@ -1186,7 +1217,7 @@ async function rpc(name,args={}){
   }
 }
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)showApp(session.user);else showLogin()}
-function showLogin(){qualityPage.clear();$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
+function showLogin(){qualityPage.clear();accountIbanPage.clear();$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
 async function showApp(user){
   if(!location.search&&!location.hash&&!/\/dashboard\//.test(location.pathname)){
     const view=window.BudgetFamilyPerspectives?.current()==='MASSIMO'?'control':'flow';
@@ -3639,6 +3670,7 @@ function activateMainTab(name){
   syncDashboardProcessNavigation(name);
   window.BudgetFamilyNavigation?.select(name==='overview'&&!$('importUploadPanel').classList.contains('hidden')?'import':name);
   if(name==='coherence'){qualityPage.load();if(!openingDashboard)qualityPage.review()}
+  if(name==='catalogs'&&catalogTab==='accounts')accountIbanPage.load();
 }
 function openAutomationTarget(kind,id){
   activateMainTab('catalogs');
@@ -3660,10 +3692,113 @@ function openAutomationTarget(kind,id){
     if(row)row.scrollIntoView({behavior:'smooth',block:'center'});
   }
 }
+const accountIbanPage=(()=>{
+  const dialog=$('accountIbanDialog'),input=$('accountIbanInput'),status=$('accountIbanStatus');
+  const tableBox=$('accountIbanTable'),reload=$('accountIbanReload'),detail=$('accountIbanDetail');
+  const save=$('accountIbanSave'),cancel=$('accountIbanCancel'),remove=$('accountIbanRemove'),error=$('accountIbanError');
+  let rows=null,selected=null,loading=false,saving=false,session=0;
+
+  function render(){
+    tableBox.innerHTML=table(['Titolare','Banca','Conto','IBAN per giroconti',''],rows.map(row=>[
+      esc(row.owner),esc(row.bank),esc(row.account),
+      row.iban_last4?'<span class="pill in">•••• '+esc(row.iban_last4)+'</span>':'<span class="muted">Da configurare</span>',
+      '<button class="btn secondary compact" type="button" data-edit-account-iban="'+esc(row.id)+'">'+
+      (row.iban_last4?'Modifica IBAN':'Aggiungi IBAN')+'</button>'
+    ]));
+  }
+  async function load(refresh=false){
+    if(loading||(!refresh&&rows))return;
+    const current=session;
+    loading=true;
+    setBusy(reload,true,'Caricamento');
+    msg(status,'');
+    try{
+      const accounts=await rpc('dashboard_transfer_accounts_read_v1');
+      if(current!==session)return;
+      rows=accounts;
+      render();
+    }catch(e){
+      if(current===session)msg(status,e.message||'Impossibile caricare i conti.',true);
+    }finally{
+      if(current===session){loading=false;setBusy(reload,false)}
+    }
+  }
+  function clearEditor(){
+    selected=null;
+    input.value='';
+    msg(error,'');
+  }
+  function setSaving(busy,button){
+    saving=busy;
+    setBusy(button,busy,'Salvataggio');
+    save.disabled=remove.disabled=cancel.disabled=input.disabled=busy;
+  }
+  async function update(iban,button){
+    if(!selected||saving)return;
+    const current=session,row=selected;
+    setSaving(true,button);
+    msg(error,'');
+    try{
+      const updated=await rpc('dashboard_transfer_account_iban_set_v1',{
+        p_account_id:row.id,p_revision:row.revision,p_iban:iban
+      });
+      if(current!==session)return;
+      Object.assign(row,updated);
+      render();
+      dialog.close();
+      msg(status,iban?'IBAN salvato. Verrà usato nei prossimi import.':'IBAN rimosso.');
+      tableBox.querySelector('[data-edit-account-iban="'+row.id+'"]')?.focus();
+    }catch(e){
+      if(current===session)msg(error,e.message||'Impossibile salvare l’IBAN.',true);
+    }finally{
+      if(current===session)setSaving(false,button);
+    }
+  }
+  tableBox.addEventListener('click',e=>{
+    const button=e.target.closest('[data-edit-account-iban]');
+    if(!button||!rows||loading)return;
+    selected=rows.find(row=>row.id===button.dataset.editAccountIban);
+    if(!selected)return;
+    input.value='';
+    detail.textContent=selected.owner+' · '+selected.bank+' · '+selected.account+
+      (selected.iban_last4?' · IBAN attuale •••• '+selected.iban_last4:'');
+    remove.classList.toggle('hidden',!selected.iban_last4);
+    msg(error,'');
+    dialog.showModal();
+    input.focus();
+  });
+  $('accountIbanForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const iban=input.value.replace(/\s+/g,'').toUpperCase();
+    if(!iban){msg(error,'Inserisci l’IBAN completo.',true);return}
+    return update(iban,save);
+  });
+  remove.addEventListener('click',()=>{
+    if(selected?.iban_last4&&confirm('Rimuovere l’IBAN di '+selected.owner+' · '+selected.bank+'?'))return update(null,remove);
+  });
+  cancel.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
+  dialog.addEventListener('close',clearEditor);
+  reload.addEventListener('click',()=>load(true));
+  return {load,clear(){
+    session++;
+    rows=null;
+    loading=false;
+    dialog.close();
+    clearEditor();
+    tableBox.innerHTML='';
+    msg(status,'');
+    setBusy(reload,false);
+    setSaving(false,save);
+    setBusy(remove,false);
+  }};
+})();
+
 function setCatalogTab(name,scroll=true){
   catalogTab=name||'categories';
   document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.classList.toggle('active',b.dataset.catalogTab===catalogTab));
   document.querySelectorAll('[data-catalog-panel]').forEach(p=>p.classList.toggle('active',p.dataset.catalogPanel===catalogTab));
+  if(catalogTab==='accounts')accountIbanPage.load();
   if(scroll){const nav=document.querySelector('.catalog-subnav');if(nav)nav.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 function updateCatalogCounts(){
@@ -4420,6 +4555,7 @@ function openDashboardTabFromUrl(){
   if(tab==='coherence'&&p.get('quality')==='balances')qualityPage.openBalances();
   if(tab==='import')openImportNavigation();
   else if(['overview','categorization','coherence','catalogs'].includes(tab))activateMainTab(tab);
+  if(tab==='catalogs'&&p.get('catalog')==='accounts')setCatalogTab('accounts',false);
 }
 function openCategoryDeepLinkFromUrl(){
   if(categoryDeepLinkHandled)return;

@@ -1,7 +1,7 @@
 // Canonical source: massimospazio/budget-familiare; public files are deployed automatically.
 (function(){
-  const APP_VERSION='V74.8.1';
-  const APP_RELEASE='Movimenti · Filtro per titolare';
+  const APP_VERSION='V74.8.2';
+  const APP_RELEASE='Anagrafiche · Conti e IBAN';
   window.BudgetFamiliareApp=Object.freeze({version:APP_VERSION,release:APP_RELEASE});
   function apply(){
     document.querySelectorAll('[data-app-version]').forEach(function(el){el.textContent=APP_VERSION});
