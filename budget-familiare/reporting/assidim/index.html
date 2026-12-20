@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta name="referrer" content="no-referrer">
+  <title>Budget Familiare · ASSIDIM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
+  <script src="../../shared/supabase-client.js?v=74.8.0-20261220"></script>
+  <script src="../../shared/app-config.js?v=74.8.0-20261220"></script>
+  <link rel="stylesheet" href="../../shared/perspectives.css?v=74.8.0-20261220">
+  <link rel="stylesheet" href="style.css?v=74.8.0-20261220">
+  <script src="../../shared/perspectives.js?v=74.8.0-20261220"></script>
+  <script src="model.js?v=74.8.0-20261220" defer></script>
+  <script src="app.js?v=74.8.0-20261220" defer></script>
+</head>
+<body>
+  <main id="loginView" class="login-wrap" hidden>
+    <form id="loginForm" class="panel login-card">
+      <div class="eyebrow">BUDGET FAMILIARE</div><h1>ASSIDIM</h1>
+      <p>Accedi con lo stesso account di Budget Familiare.</p>
+      <label>Email<input id="email" name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="loginButton" type="submit">Accedi</button>
+      <div id="loginMessage" role="alert"></div><a href="../../">Torna a Budget Familiare</a>
+    </form>
+  </main>
+  <div id="appView" hidden>
+    <main class="health-wrap">
+      <header class="page-heading"><div class="eyebrow">STRUMENTI · ASSICURAZIONE SANITARIA</div><h1>ASSIDIM</h1><p>Rimborsi, assistiti e disponibilità dei massimali.</p></header>
+      <div id="status" class="status" role="status">Caricamento dei dati salvati…</div>
+      <div id="dashboard" hidden>
+        <div class="toolbar"><div class="filters"><label>Periodo<select id="yearFilter"></select></label><label>Assistito<select id="personFilter"><option value="">Tutti gli assistiti</option></select></label></div><div class="snapshot"><span id="asOf"></span><small>Fotografia salvata · aggiornamento del portale non automatico</small></div></div>
+        <div id="summary" class="summary" aria-live="polite"></div>
+        <p class="scope-note">Percentuali sul richiesto delle pratiche con rimborso positivo presenti nella fotografia. Pratiche pendenti, respinte e a rimborso zero escluse.</p>
+        <section class="panel"><div class="section-heading"><div><h2>Consumo dei massimali</h2><p>Plafond condivisi della copertura, inclusa MyRete. Il filtro assistito riguarda solo i rimborsi.</p></div><div id="legend" class="legend" aria-label="Legenda anni"></div></div><div id="caps" class="caps"></div><details><summary>Altre categorie di massimale</summary><div class="table-scroll"><table id="otherCaps"></table></div></details></section>
+        <div class="charts"><section class="panel"><h2>Rimborsi per tipologia</h2><p class="chart-caption">Liquidato personale, in euro · percentuale sul richiesto</p><div id="types" class="bar-groups"></div></section><section class="panel"><h2>Rimborsi per assistito</h2><p class="chart-caption">Liquidato personale, in euro · percentuale sul richiesto</p><div id="people" class="bar-groups"></div></section></div>
+        <section class="panel"><details><summary>Dettaglio pratiche e percentuali</summary><div class="table-scroll"><table id="claims"></table></div></details></section>
+        <section class="panel"><details><summary>Come leggere i dati</summary><dl class="method"><dt>Anno</dt><dd>Anno della fattura/prestazione, anche se liquidata nell’anno successivo. Il 2026 è parziale alla data indicata; il 2025 è un anno concluso.</dd><dt>Richiesto e rimborsato</dt><dd>Percentuale = somma liquidata / somma degli importi nella voce «Totale» del portale. La base può differire dalla fattura, ad esempio per il bollo. La diaria è inclusa nel richiesto e nel liquidato.</dd><dt>Perimetro</dt><dd>Sono rappresentate le pratiche con rimborso positivo già verificate, non tutte le domande inoltrate. I grafici escludono i pagamenti diretti MyRete e non attestano l’accredito bancario.</dd><dt>Massimali</dt><dd>Percentuale ricostruita dalla colonna «Rimborsato» del gruppo divisa per la somma tra tale colonna e residuo. L’importo contabilizzato può differire dalle sole liquidazioni personali. Si applicano eventuali sottolimiti: un residuo del gruppo non garantisce la disponibilità per ogni prestazione.</dd><dt>Voci aggregate 2025</dt><dd>Visite/analisi/esami e ticket restano aggregati quando la descrizione del portale non consente una distinzione certa. Gli omeopatici sono inclusi nel gruppo ambulatoriale 2025. «—» indica una categoria non esposta separatamente.</dd></dl></details></section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -54,13 +54,14 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     plan: ["Scenari e piano", "reporting/?view=simulator", "#planningSimulatorTab"],
     receipts: ["Scontrini", "reporting/scontrini/"],
     loans: ["Prestiti", "reporting/estinzione-prestiti/"],
+    assidim: ["ASSIDIM", "reporting/assidim/"],
     catalogs: ["Anagrafiche", "?tab=catalogs", '[data-tab="catalogs"]']
   };
   const groups = [
     ["data", "Dati e movimenti", ["overview", "import", "categorization", "coherence"]],
     ["analysis", "Analisi", ["flow", "cashflow", "analysis"]],
     ["plan", "Pianificazione", ["baseline", "plan"]],
-    ["tools", "Strumenti e configurazione", ["receipts", "loans", "catalogs"]]
+    ["tools", "Strumenti e configurazione", ["receipts", "loans", "assidim", "catalogs"]]
   ];
   const paths = {
     control:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -204,18 +205,18 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     active=key;
     bar.querySelector(".bfn-title").textContent=routes[key][0];
 
-    const globalData=["import","categorization","coherence","receipts","loans","catalogs"].includes(key);
+    const globalData=["import","categorization","coherence","receipts","loans","assidim","catalogs"].includes(key);
     const note=bar.querySelector(".bfn-data-scope");
     note.hidden=!globalData;
     bar.querySelector(".bfn-quick-scope").hidden=globalData;
     const headings={analysis:"#standardReportingView .section-title h2",flow:"#balanceHubTitle",cashflow:"#balanceHubTitle",
-      baseline:"#planningBoardHeading",plan:"#planningBoardHeading",receipts:"main h1",loans:"main h1"};
+      baseline:"#planningBoardHeading",plan:"#planningBoardHeading",receipts:"main h1",loans:"main h1",assidim:"main h1"};
     const heading=host.classList.contains("bfn-unavailable")?doc.querySelector("#bfnUnavailable h2"):headings[key]&&host.querySelector(headings[key]);
     host.querySelectorAll(".bfn-attached-title").forEach(el=>el.classList.remove("bfn-attached-title"));
     bar.classList.toggle("bfn-inline",Boolean(heading));
     if(heading){heading.classList.add("bfn-attached-title");heading.after(bar);}
     else sidebar.after(bar);
-    note.textContent=key==="receipts"?"Archivio scontrini":key==="loans"?"Archivio prestiti":"Tutti i conti";
+    note.textContent=key==="receipts"?"Archivio scontrini":key==="loans"?"Archivio prestiti":key==="assidim"?"Assistiti della copertura":"Tutti i conti";
     draw();
   }
   function drawer(open,restore=true) {
@@ -340,3 +341,4 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     changeScope:mode=>{if(labels[mode])host?.querySelector('[data-sp-mode="'+mode+'"]')?.click();},
     theme:currentTheme};
 })(typeof window!=="undefined"?window:globalThis);
+
