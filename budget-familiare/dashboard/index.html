@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.0-20261220"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.0-20261220">
-<script src="shared/perspectives.js?v=74.8.0-20261220"></script>
+<script src="shared/app-config.js?v=74.8.1-20261220"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.1-20261220">
+<script src="shared/perspectives.js?v=74.8.1-20261220"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -464,11 +464,11 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
 
     <section id="tab-categorization" class="hidden">
       <div class="grid kpis movement-kpis">
-        <div class="card kpi"><div class="label">Tutti i movimenti</div><div id="kAll" class="value">—</div><div class="sub">Registro completo</div></div>
+        <div class="card kpi"><div class="label">Tutti i movimenti</div><div id="kAll" class="value">—</div><div class="sub">Nel perimetro selezionato</div></div>
         <div class="card kpi"><div class="label">Da classificare</div><div id="kCategorize" class="value">—</div><div class="sub">Categoria mancante · priorità alta</div></div>
         <div class="card kpi"><div class="label">Da rivedere</div><div id="kReview" class="value">—</div><div class="sub">Eccezioni MCC non automatizzabili</div></div>
         <div class="card kpi"><div class="label">Confermati</div><div id="kReviewed" class="value">—</div><div class="sub">Sempre riapribili</div></div>
-        <div class="card kpi"><div class="label">Trasferimenti</div><div id="kInternalTransfers" class="value">—</div><div class="sub">Interni/familiari esclusi da entrate e spese</div></div>
+        <div class="card kpi"><div class="label">Giroconti interni</div><div id="kInternalTransfers" class="value">—</div></div>
         <div class="card kpi"><div class="label">Copertura categorie</div><div id="kCategory" class="value">—</div></div>
       </div>
 
@@ -1204,10 +1204,9 @@ async function loadMovementsData(){
     // Evita di lanciare contemporaneamente tutte le RPC pesanti:
     // con migliaia di movimenti la concorrenza saturava il DB e faceva superare
     // lo statement_timeout di 8s anche a query che singolarmente terminano in pochi secondi.
-    const [base,aliases,transfers,projectsTags,rulesData,parsingRules]=await Promise.all([
+    const [base,aliases,projectsTags,rulesData,parsingRules]=await Promise.all([
       rpc('dashboard_categorization_read_v1'),
       rpc('dashboard_counterparty_aliases_read_v1'),
-      rpc('dashboard_transfers_read_v1'),
       rpc('dashboard_projects_tags_read_v1'),
       rpc('dashboard_rules_read_v1'),
       rpc('dashboard_counterparty_parsing_rules_read_v1')
@@ -1227,7 +1226,6 @@ async function loadMovementsData(){
     catData.counterparties=counterparties||[];
     catData.aliases=aliases||[];
     catData.movements=movements||[];
-    catData.transfers=transfers||{};
     catData.projects=projectsTags?.projects||[];
     catData.tags=projectsTags?.tags||[];
     catData.mccRules=rulesData?.mcc_rules||[];
@@ -2472,7 +2470,24 @@ async function confirmFuzzyCounterparty(button){
     setBusy(button,false);
   }
 }
-function renderMovementsPage(){const rows=catData?.movements||[],k=catData?.kpi||{},tr=catData?.transfers||{};$('kAll').textContent=nfmt(rows.length);$('kCategorize').textContent=nfmt(rows.filter(x=>x.review_status==='DA_CLASSIFICARE').length);$('kReview').textContent=nfmt(rows.filter(x=>x.review_status==='DA_REVISIONARE').length);$('kReviewed').textContent=nfmt(rows.filter(x=>x.review_status==='CONFERMATO').length);$('kInternalTransfers').textContent=nfmt(tr?.internal_kpi?.movements||0);$('kCategory').textContent=pct(k.category_coverage_pct);populateMovementFilters();fillClassificationSelects();renderMovements()}
+function scopedMovementRows(){
+  const rows=catData?.movements||[];
+  const scope=window.BudgetFamilyPerspectives?.current?.()||'MASSIMO';
+  return scope==='FAMILY'?rows:rows.filter(row=>String(row.owner_name||'').trim().toUpperCase()===scope);
+}
+function renderMovementsPage(){
+  const rows=scopedMovementRows();
+  const categorizable=rows.filter(row=>!['TRANSFER','OPENING_BALANCE'].includes(row.transaction_type));
+  $('kAll').textContent=nfmt(rows.length);
+  $('kCategorize').textContent=nfmt(rows.filter(row=>row.review_status==='DA_CLASSIFICARE').length);
+  $('kReview').textContent=nfmt(rows.filter(row=>row.review_status==='DA_REVISIONARE').length);
+  $('kReviewed').textContent=nfmt(rows.filter(row=>row.review_status==='CONFERMATO').length);
+  $('kInternalTransfers').textContent=nfmt(rows.filter(row=>transferSemantic(row)?.key==='INTERNAL').length);
+  $('kCategory').textContent=categorizable.length?pct(100*categorizable.filter(row=>row.category_id).length/categorizable.length):'—';
+  populateMovementFilters();
+  fillClassificationSelects();
+  renderMovements();
+}
 function syncMovementCounterpartySearchFromValue(){
   const input=$('movementCounterpartySearch'),select=$('movementCounterparty');if(!input||!select)return;
   if(select.value==='__NONE__'){input.value='— senza controparte —';return}
@@ -2487,7 +2502,7 @@ function applyMovementCounterpartySearch(){
   renderMovements();
 }
 function populateMovementFilters(){
-  const rows=catData?.movements||[],keep=id=>$(id)?.value||'';
+  const rows=scopedMovementRows(),keep=id=>$(id)?.value||'';
   const vals={bank:keep('movementBank'),cp:keep('movementCounterparty'),cat:keep('movementCategory'),project:keep('movementProject'),tag:keep('movementTag')};
   const banks=[...new Set(rows.map(x=>x.bank_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
   $('movementBank').innerHTML='<option value="">Tutte le banche</option>'+banks.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
@@ -2509,7 +2524,7 @@ function movementAutomationMatches(row,filter){
 }
 function filteredMovements(){
   const q=$('movementSearch').value.trim().toLowerCase(),status=$('movementStatus').value,automation=$('movementAutomation').value,bank=$('movementBank').value,kind=$('movementKind').value,type=$('movementType').value,noteFilter=$('movementNote').value,reportingFilter=$('movementReporting')?.value||'',dir=$('movementDirection').value,cp=$('movementCounterparty').value,cat=$('movementCategory').value,project=$('movementProject').value,tag=$('movementTag').value,from=$('movementDateFrom').value,to=$('movementDateTo').value;
-  let rows=(catData?.movements||[]).filter(x=>{
+  const rows=scopedMovementRows().filter(x=>{
     const hay=[x.description,x.counterparty_name,x.category_path,x.raw_causale,x.raw_type,x.user_note,transactionTypeDisplayLabel(x),transactionTypeLabel(x.transaction_type),movementKindLabel(x.movement_kind),x.project_name,futureAutomationInfo(x).label,...(x.tags||[]).map(t=>t.name)].join(' ').toLowerCase();
     if(q&&!textSearchMatches(hay,q))return false;
     if(status&&x.review_status!==status)return false;
@@ -3352,6 +3367,7 @@ function openClassify(row,options={}){
   $('selectedDescription').innerHTML=`${esc(row.description)} &nbsp; ${bankBadge(row.bank_name)} <span class="muted">${esc(dateTimeLabel)}</span>`;
   const protectionFact=row.manual_lock?'<span class="fact"><strong>Protezione</strong><span class="pill manual-protected">Manuale protetto</span> <button type="button" class="btn ghost compact" data-header-unlock-manual>Rimuovi</button></span>':'';
   $('movementFacts').innerHTML=[
+    ['Titolare',row.owner_name||'—'],
     ['Canale',movementKindLabel(row.movement_kind)],
     ['Tipo movimento',transactionTypeDisplayLabel(row)],
     ['Causale',row.raw_causale||'—'],

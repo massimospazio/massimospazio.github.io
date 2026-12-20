@@ -18,7 +18,7 @@ function mount({app,area="reporting",onChange}={}){
   '<div class="bf-sp-switch">'+Object.entries(MODES).map(([code,name])=>
    '<button type="button" data-sp-mode="'+code+'" class="'+(current===code?"active":"")+'" aria-pressed="'+(code===current)+'">'+name+'</button>').join("")+'</div>'+
   '<span class="bf-sp-context">'+(area==="management"?
-   'Panoramica filtrata per modalità. Import, movimenti da verificare, regole e anagrafiche operano su tutti i conti.':
+   'Il perimetro filtra Panoramica e Movimenti. Import, Qualità dei dati e Anagrafiche operano su tutti i conti.':
    current==="MASSIMO"?'Analisi e Piano storico Massimo':'Analisi storica · Piano e Controllo non ancora disponibili per '+MODES[current])+'</span>';
  top.insertAdjacentElement("afterend",bar);
  bar.addEventListener("click",e=>{
@@ -205,7 +205,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     active=key;
     bar.querySelector(".bfn-title").textContent=routes[key][0];
 
-    const globalData=["import","categorization","coherence","receipts","loans","assidim","catalogs"].includes(key);
+    const globalData=["import","coherence","receipts","loans","assidim","catalogs"].includes(key);
     const note=bar.querySelector(".bfn-data-scope");
     note.hidden=!globalData;
     bar.querySelector(".bfn-quick-scope").hidden=globalData;
