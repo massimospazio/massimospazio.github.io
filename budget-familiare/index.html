@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.8-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.8-20261221">
-<script src="shared/perspectives.js?v=74.8.8-20261221"></script>
+<script src="shared/app-config.js?v=74.8.9-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.9-20261221">
+<script src="shared/perspectives.js?v=74.8.9-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -650,7 +650,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
           </select>
           <select id="movementBank" class="select"><option value="">Tutte le banche</option></select>
           <select id="movementKind" class="select"><option value="">Tutti i canali</option><option value="CARTA">Carta</option><option value="BONIFICO">Bonifico</option><option value="ADDEBITO">Addebito</option><option value="ALTRO">Altro</option></select>
-          <select id="movementType" class="select"><option value="">Tutti i tipi movimento</option><option value="EXPENSE">Spesa</option><option value="INCOME">Entrata</option><option value="TRANSFER">Tutti i trasferimenti</option><option value="TRANSFER_INTERNAL">↳ Giroconto interno</option><option value="TRANSFER_PENDING">↳ Bonifico da verificare</option><option value="FEE">Commissione</option><option value="INTEREST">Interesse</option><option value="INVESTMENT">Investimento</option><option value="OTHER">Altro</option></select>
+          <select id="movementType" class="select"><option value="">Tutti i tipi movimento</option><option value="EXPENSE">Spesa</option><option value="INCOME">Entrata</option><option value="TRANSFER">Tutti i trasferimenti</option><option value="TRANSFER_INTERNAL">↳ Tutti i giroconti e trasferimenti familiari</option><option value="TRANSFER_PERSONAL">↳ Giroconto personale</option><option value="TRANSFER_EXTERNAL">↳ Conto non monitorato</option><option value="TRANSFER_FAMILY">↳ Trasferimento familiare</option><option value="TRANSFER_PENDING">↳ Bonifico da verificare</option><option value="FEE">Commissione</option><option value="INTEREST">Interesse</option><option value="INVESTMENT">Investimento</option><option value="OTHER">Altro</option></select>
           <select id="movementNote" class="select"><option value="">Tutte le note</option><option value="HAS">Con nota</option><option value="NONE">Senza nota</option></select>
           <select id="movementReporting" class="select">
             <option value="">Tutta la temporalità</option>
@@ -744,7 +744,8 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
         <div class="catalog-panel" data-catalog-panel="accounts">
           <div class="card stack catalog-card">
             <div class="section-title">
-              <div><h2>Conti e IBAN</h2><p>Gli IBAN dei conti ING e Trade Republic servono a riconoscere i giroconti nei prossimi import.</p></div>
+              <div><h2>Conti e IBAN</h2><p>Registra anche più IBAN per titolare. I conti personali non monitorati servono a riconoscere i giroconti e non aggiungono saldi o movimenti da importare.</p></div>
+              <button id="addExternalIban" class="btn compact" type="button">+ Conto personale non monitorato</button>
               <button id="accountIbanReload" class="btn ghost compact" type="button">Aggiorna</button>
             </div>
             <div id="accountIbanStatus" role="status" aria-live="polite"></div>
@@ -755,7 +756,9 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
                 <ol>
                   <li>Durante l’import, il motore cerca nella descrizione del bonifico l’IBAN dell’altro conto attivo ING o Trade Republic dello stesso titolare. Se l’IBAN coincide, può classificare il movimento anche quando è stata importata una sola riga.</li>
                   <li>Per un movimento Trade Republic senza IBAN può valere anche un nominativo già verificato sullo stesso conto con quell’IBAN. Per abbinare la seconda riga, il motore cerca un importo opposto entro un giorno e un riscontro sul conto.</li>
-                  <li>Il movimento diventa <strong>Trasferimenti › Giroconto interno</strong>. Resta visibile sul conto bancario ed è escluso da entrate e spese del titolare.</li>
+                  <li>Fra conti monitorati il movimento diventa <strong>Trasferimenti › Giroconto interno</strong>. Resta visibile sul conto bancario ed è escluso da entrate e spese del titolare.</li>
+                  <li>Con un IBAN personale non monitorato si registra il trasferimento da o verso il conto esterno. Cambia la disponibilità sul conto monitorato, senza generare una spesa o un reddito. Un IBAN di un altro titolare identifica invece un trasferimento familiare sui bonifici classificati come trasferimenti.</li>
+                  <li>Il nome viene confrontato ignorando maiuscole e spazi ripetuti. In caso di conflitto prevale l’IBAN. Le categorie protette restano invariate.</li>
                 </ol>
               </details>
               <details>
@@ -769,7 +772,11 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
             <form id="accountIbanForm" class="stack">
               <div><h2 id="accountIbanTitle">IBAN del conto</h2><p id="accountIbanDetail" class="muted small"></p></div>
               <div class="field">
-                <label for="accountIbanInput">IBAN completo</label>
+                <div id="externalFields" class="hidden stack">
+                <label>Titolare <select class="select" id="externalOwner"></select></label>
+                <label>Banca <input class="input" id="externalBank" maxlength="80" autocomplete="off"></label>
+              </div>
+              <label for="accountIbanInput">IBAN completo</label>
                 <input id="accountIbanInput" class="input mono" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
               </div>
               <div id="accountIbanError" role="alert"></div>
@@ -2592,7 +2599,10 @@ function movementKindBadge(x){return `<span class="pill" title="Canale tecnico d
 function transactionTypeLabel(t){return ({EXPENSE:'Spesa',INCOME:'Entrata',TRANSFER:'Trasferimento',FEE:'Commissione',INTEREST:'Interesse',INVESTMENT:'Investimento',OTHER:'Altro',OPENING_BALANCE:'Saldo iniziale'})[String(t||'').toUpperCase()]||t||'—'}
 function transferSemantic(row){
   if(String(row?.transaction_type||'').toUpperCase()!=='TRANSFER')return null;
-  if(isInternalTransferMovement(row))return {key:'INTERNAL',label:'Trasferimento familiare',title:'Spostamento di liquidità tra conti o membri della famiglia; escluso da entrate, spese, budget e previsioni economiche.'};
+  if(row.transfer_kind==='FAMILY')return {key:'INTERNAL',kind:'FAMILY',label:'Trasferimento familiare',title:'Bonifico tra titolari diversi della famiglia.'};
+  if(row.transfer_kind==='PERSONAL')return {key:'INTERNAL',kind:'PERSONAL',label:'Giroconto personale',title:'IBAN di un altro conto monitorato dello stesso titolare.'};
+  if(row.transfer_kind==='EXTERNAL'||/conto non monitorato/i.test(row.category_path||''))return {key:'INTERNAL',kind:'EXTERNAL',label:(Number(row.amount)<0?'Verso':'Da')+' conto non monitorato',title:'Giroconto personale. La liquidità sul conto monitorato cambia, le entrate e le spese economiche restano invariate.'};
+  if(isInternalTransferMovement(row))return {key:'INTERNAL',label:'Giroconto interno',title:'Trasferimento interno senza IBAN identificato.'};
   return {key:'PENDING',label:'Bonifico da verificare',title:'Bonifico non ancora confermato come giroconto interno né classificato come spesa/entrata reale.'};
 }
 function transactionTypeDisplayLabel(row){
@@ -2606,6 +2616,7 @@ function transactionTypeBadge(x){
 function movementTypeMatches(row,filter){
   if(!filter)return true;
   if(filter==='TRANSFER_INTERNAL')return transferSemantic(row)?.key==='INTERNAL';
+  if(['TRANSFER_PERSONAL','TRANSFER_EXTERNAL','TRANSFER_FAMILY'].includes(filter))return transferSemantic(row)?.kind===filter.slice(9);
   if(filter==='TRANSFER_PENDING')return transferSemantic(row)?.key==='PENDING';
   return String(row?.transaction_type||'')===filter;
 }
@@ -2726,6 +2737,9 @@ function futureAutomationInfo(row){
   if(row?.manual_lock){
     return {key:'PROTECTED',label:'Manuale protetto',cls:'manual-protected',target:null,id:null,title:'Questa classificazione è protetta e non viene modificata dalla pipeline automatica. Puoi rimuovere la protezione dal pannello Rivedi o dalla pagina Qualità dei dati.'};
   }
+  if(['PERSONAL','EXTERNAL'].includes(row?.transfer_kind)&&row.categorization_method==='RULE'){
+    return {key:'IBAN',label:'Automatico · IBAN',cls:'automation-auto',title:'IBAN dello stesso titolare registrato in Anagrafiche → Conti e IBAN.'};
+  }
   const rulePriority=Number(row?.matching_rule_priority??-1);
   const aliasFull=!!row?.has_matching_alias&&!!row?.alias_category_matches;
   if(row?.matching_rule_id&&(!aliasFull||rulePriority>=100)){
@@ -2754,7 +2768,8 @@ function automationBadgeHtml(row){
 function categoryCellHtml(row){
   const category=row?.category_path?`<div>${esc(row.category_path)}</div>`:'<div><span class="muted">— categoria mancante</span></div>';
   const automation=row?.manual_lock?'':`<div class="category-meta">${automationBadgeHtml(row)}</div>`;
-  return `${category}${automation}${Number(row.split_count||0)>0?`<span class="split-badge">${nfmt(row.split_count)} quote · residuo ${euro(row.split_remaining||0)}</span>`:''}`;
+  const mismatch=row.manual_lock&&row.transfer_kind==='PERSONAL'&&/conto non monitorato/i.test(row.category_path||'')?'<div class="muted small">IBAN monitorato · categoria manuale mantenuta</div>':'';
+  return `${category}${mismatch}${automation}${Number(row.split_count||0)>0?`<span class="split-badge">${nfmt(row.split_count)} quote · residuo ${euro(row.split_remaining||0)}</span>`:''}`;
 }
 function localBrandSuggestionForMovement(row){
   if(row?.counterparty_name)return null;
@@ -2774,6 +2789,7 @@ function fuzzySuggestionForMovement(row){
     || null;
 }
 function counterpartyCellHtml(row){
+  if(!row.counterparty_name&&row.inferred_transfer_name)return '<strong>'+esc(row.inferred_transfer_name)+'</strong><div class="muted small">Nome rilevato · non salvato</div>';
   if(row.counterparty_name)return `<strong>${esc(row.counterparty_name)}</strong>`;
   const usable=!!row?.normalization_alias_usable;
   const raw=usable?String(row?.normalization_raw_value||row?.raw_merchant_name||'').trim():'';
@@ -4021,11 +4037,31 @@ const accountIbanPage=(()=>{
   const dialog=$('accountIbanDialog'),input=$('accountIbanInput'),status=$('accountIbanStatus');
   const tableBox=$('accountIbanTable'),reload=$('accountIbanReload'),detail=$('accountIbanDetail');
   const save=$('accountIbanSave'),cancel=$('accountIbanCancel'),remove=$('accountIbanRemove'),error=$('accountIbanError');
+  const owner=$('externalOwner'),bank=$('externalBank'),fields=$('externalFields');
+  function externalEditor(row){
+    fields.classList.toggle('hidden',!row.external);
+    owner.disabled=!!row.id;
+    bank.required=!!row.external;
+    bank.value=row.external?row.bank:'';
+    owner.innerHTML=[...new Set(rows.map(x=>x.owner))].map(x=>'<option>'+esc(x)+'</option>').join('');
+    if(row.owner)owner.value=row.owner;
+  }
+  $('addExternalIban').addEventListener('click',()=>{
+    if(!rows||loading||saving)return;
+    selected={id:null,revision:null,external:true,bank:''};
+    externalEditor(selected);
+    detail.textContent='Solo per riconoscere i giroconti. Il saldo di questo conto resta escluso.';
+    remove.classList.toggle('hidden',true);
+    input.value='';
+    msg(error,'');
+    dialog.showModal();
+    owner.focus();
+  });
   let rows=null,selected=null,loading=false,saving=false,session=0;
 
   function render(){
     tableBox.innerHTML=table(['Titolare','Banca','Conto','IBAN per giroconti',''],rows.map(row=>[
-      esc(row.owner),esc(row.bank),esc(row.account),
+      esc(row.owner),esc(row.bank),esc(row.account)+(row.external?'':' · Monitorato'),
       row.iban_last4?'<span class="pill in">•••• '+esc(row.iban_last4)+'</span>':'<span class="muted">Da configurare</span>',
       '<button class="btn secondary compact" type="button" data-edit-account-iban="'+esc(row.id)+'">'+
       (row.iban_last4?'Modifica IBAN':'Aggiungi IBAN')+'</button>'
@@ -4064,11 +4100,15 @@ const accountIbanPage=(()=>{
     setSaving(true,button);
     msg(error,'');
     try{
-      const updated=await rpc('dashboard_transfer_account_iban_set_v1',{
+      const updated=row.external?await rpc('dashboard_external_iban_v1',{
+        p_id:row.id,p_revision:row.revision,p_owner:row.owner||owner.value,p_bank:bank.value.trim(),p_iban:iban
+      }):await rpc('dashboard_transfer_account_iban_set_v1',{
         p_account_id:row.id,p_revision:row.revision,p_iban:iban
       });
       if(current!==session)return;
-      Object.assign(row,updated);
+      if(row.external&&!iban)rows=rows.filter(x=>x.id!==row.id);
+      else if(!row.id)rows.push(updated);
+      else Object.assign(row,updated);
       render();
       dialog.close();
       msg(status,iban?'IBAN salvato. Verrà usato nei prossimi import.':'IBAN rimosso.');
@@ -4085,6 +4125,7 @@ const accountIbanPage=(()=>{
     selected=rows.find(row=>row.id===button.dataset.editAccountIban);
     if(!selected)return;
     input.value='';
+    externalEditor(selected);
     detail.textContent=selected.owner+' · '+selected.bank+' · '+selected.account+
       (selected.iban_last4?' · IBAN attuale •••• '+selected.iban_last4:'');
     remove.classList.toggle('hidden',!selected.iban_last4);
@@ -4096,6 +4137,7 @@ const accountIbanPage=(()=>{
     e.preventDefault();
     const iban=input.value.replace(/\s+/g,'').toUpperCase();
     if(!iban){msg(error,'Inserisci l’IBAN completo.',true);return}
+    if(selected?.external&&(!owner.value||!bank.value.trim())){msg(error,'Indica titolare e banca.',true);return}
     return update(iban,save);
   });
   remove.addEventListener('click',()=>{
@@ -4211,6 +4253,7 @@ function isInternalTransferCategory(cat){
   return !!internal&&String(cat.id)===String(internal.id);
 }
 function isInternalTransferMovement(row){
+  if(row?.transaction_type==='TRANSFER'&&(row.transfer_kind||/conto non monitorato/i.test(row.category_path||'')))return true;
   const internal=internalTransferCategory();
   if(internal&&String(row?.category_id||'')===String(internal.id))return true;
   return String(row?.category_path||'')==='Trasferimenti › Giroconto interno';

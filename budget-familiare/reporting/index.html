@@ -9,9 +9,9 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.8.8-20261221"></script>
-<link rel="stylesheet" href="../shared/perspectives.css?v=74.8.8-20261221">
-<script src="../shared/perspectives.js?v=74.8.8-20261221"></script>
+<script src="../shared/app-config.js?v=74.8.9-20261221"></script>
+<link rel="stylesheet" href="../shared/perspectives.css?v=74.8.9-20261221">
+<script src="../shared/perspectives.js?v=74.8.9-20261221"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
@@ -3058,7 +3058,7 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.8.8-20261221"></script>
+<script src="../shared/single-plan-board.js?v=74.8.9-20261221"></script>
 <script src="../shared/monthly-control.js?v=74.7.1-20261215"></script>
 <script>
 const sb=window.appSupabase;
@@ -7513,7 +7513,7 @@ let cashAuditSortKey="date",cashAuditSortAsc=false;
 function cashAuditMatchedIds(rows){
  // One-to-one maximum-cardinality matching for repeated same-value transfers.
  // Unique-candidate-only logic failed when two €200 or €5000 pairs shared a 5-day window.
- const transfers=rows.filter(x=>x.type==="TRANSFER"&&["ING","Trade Republic"].includes(x.bank));
+ const transfers=rows.filter(x=>x.type==="TRANSFER"&&x.transfer_kind!=="EXTERNAL"&&x.transfer_kind!=="FAMILY"&&["ING","Trade Republic"].includes(x.bank));
  const matched=new Set(),groups=new Map();
  transfers.forEach(r=>{
   const key=String(r.owner)+"|"+Math.abs(num(r.amount)).toFixed(2);
@@ -7544,6 +7544,8 @@ function cashAuditFlowDecision(r){
  if(r.matched)return {economic:"No",financial:"No"};
  if(kind==="INVESTMENT")return {economic:funding==="PRIOR_WEALTH"?"No":"Sì",financial:"Sì"};
  if(kind==="TRANSFER"){
+  if(r.transfer_kind==="EXTERNAL")return {economic:"No",financial:"Sì"};
+  if(r.transfer_kind==="PERSONAL")return {economic:"No",financial:"No"};
   if(desc.includes("DISINVESTIMENTO")||desc.includes("MFM INVESTMENT"))return {economic:"No",financial:"Sì"};
   const otherOwner=r.owner==="Massimo"?/LUISA\s+TAMBURRO/.test(desc):/MASSIMO\s+PICCI/.test(desc);
   if(otherOwner)return {economic:"No",financial:bfScope()==="FAMILY"?"No":"Sì"};
@@ -9607,7 +9609,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.8.8-20261221"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.8.9-20261221"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
