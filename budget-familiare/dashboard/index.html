@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.9-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.9-20261221">
-<script src="shared/perspectives.js?v=74.8.9-20261221"></script>
+<script src="shared/app-config.js?v=74.9.0-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.9.0-20261221">
+<script src="shared/perspectives.js?v=74.9.0-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -441,21 +441,16 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
     <div id="categoryReturnBar" class="category-return-bar hidden"></div>
 
     <section id="tab-overview">
-      <div class="grid overview-kpis">
-        <div class="card kpi"><div class="label">Movimenti</div><div id="ovMovements" class="value">—</div></div>
-        <div class="card kpi"><div class="label">Anomalie aperte</div><div id="ovAnomalies" class="value">—</div></div>
-        <div class="card kpi"><div class="label">Prima data</div><div id="ovFirst" class="value" style="font-size:20px">—</div></div>
-        <div class="card kpi"><div class="label">Ultima data</div><div id="ovLast" class="value" style="font-size:20px">—</div></div>
-      </div>
-      <div class="grid kpis finance-kpis">
-        <div class="card kpi"><div class="label">Entrate anno</div><div id="ovIncomeYear" class="value">—</div><div id="ovFinanceYear" class="sub">Anno —</div></div>
-        <div class="card kpi"><div class="label">Spese familiari</div><div id="ovExpenseYear" class="value">—</div><div class="sub">Esclusi investimenti e giroconti</div></div>
-        <div class="card kpi"><div class="label">Investimenti</div><div id="ovInvestmentYear" class="value">—</div><div class="sub">Uscite con tipo Investimento</div></div>
-        <div class="card kpi"><div class="label">Liquidità residua</div><div id="ovResidualYear" class="value">—</div><div class="sub">Entrate − spese − investimenti</div></div>
-        <div class="card kpi"><div class="label">% entrate investita</div><div id="ovInvestmentRate" class="value">—</div><div class="sub">Investimenti / entrate</div></div>
-      </div>
+      <style>
+#tab-overview{--imp-alert:#ba5407}#impStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(154px,1fr));gap:10px;margin-bottom:14px}
+#impFilters{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:14px 0 8px}#impFilters label{font-size:13px;display:grid;gap:4px}#impFilters .imp-check{display:flex;align-items:center;padding:9px 0}
+.imp-sort{border:none;background:none;color:inherit;cursor:pointer;font:inherit;padding:0;white-space:nowrap}.imp-warning{font-weight:600;color:var(--imp-alert);margin-top:5px}
+#impSummary{margin-bottom:10px}.imp-expanded>td{white-space:normal!important}.imp-expanded .import-detail-panel{max-width:calc(100vw - 130px);overflow:auto;margin:0}
+@media(max-width:720px){#impFilters label{flex:1 1 135px;min-width:0}#impFilters .select,#impFilters input[type=date]{width:100%;min-width:0}#impStats{grid-template-columns:1fr 1fr}.import-mobile-card .import-detail-panel{overflow:auto}}
+</style>
+      <div id="impStats"></div>
       <div style="min-width:0">
-        <div class="card"><div class="section-title"><div><h2>Import recenti</h2><p>File del perimetro selezionato. Per gli import precedenti il dispositivo può essere sconosciuto.</p></div><div class="import-head-actions"><button id="openImportUpload" class="btn compact" type="button">＋ Carica movimenti</button><button id="toggleImportHistory" class="btn ghost compact" type="button">Storico import</button></div></div>
+        <div class="card"><div class="section-title"><div><h2>Registro importazioni</h2><p>File del perimetro selezionato. Per gli import precedenti il dispositivo può essere sconosciuto.</p></div><div class="import-head-actions"><button id="openImportUpload" class="btn compact" type="button">＋ Carica movimenti</button><button id="toggleImportHistory" class="btn ghost compact" type="button">Storico import</button></div></div>
           <div id="importUploadPanel" class="import-upload-panel hidden">
             <div class="import-upload-grid">
               <div class="field"><label>Proprietario</label><select id="importOwner" class="select"></select></div>
@@ -466,6 +461,17 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
             <div class="note" style="margin-top:8px">Formato ING o Trade Republic riconosciuto automaticamente. I movimenti già presenti vengono ignorati tramite controllo duplicati.</div>
             <div id="importUploadMsg"></div>
           </div>
+          <div id="impFilters">
+            <label>Banca<select class="select" id="impBank"></select></label>
+            <label>Modalità<select class="select" id="impChannel"></select></label>
+            <label>Esito<select class="select" id="impResult"></select></label>
+            <label>Importato dal<input class="input" type="date" id="impFrom"></label>
+            <label>Al<input class="input" type="date" id="impTo"></label>
+            <label>Ordina per<select class="select" id="impSort"><option value="0">Data</option><option value="1">Proprietario</option><option value="2">Modalità</option><option value="3">File</option><option value="4">Banca</option><option value="5">Import</option><option value="6">Nuovi</option><option value="7">Già presenti</option><option value="8">Esito</option></select></label>
+            <label>Ordine<select class="select" id="impDir"><option value="desc">Decrescente</option><option value="asc">Crescente</option></select></label>
+            <label class="imp-check"><input id="impIssues" type="checkbox">Solo file con problemi</label>
+            <button type="button" class="btn ghost compact" id="impReset">Azzera filtri</button>
+          </div><div class="small muted" role="status" id="impSummary"></div>
           <div id="importsTable"></div>
           <div id="duplicateReviewPanel" class="duplicate-review-panel"></div>
           <div id="importDetailPanel" class="import-detail-panel hidden"></div></div>
@@ -1289,6 +1295,7 @@ function fileAuditPanel(f,modal){
    record('Entrate e uscite del file',money(a.income)+' / '+money(a.outgo))+
    (a.delta!=null?record('Saldo calcolato / dichiarato',money(a.calculated)+' / '+money(a.closing))+record('Scarto sul saldo',money(a.delta)):'<p>Saldo non confrontabile.</p>')+
    record('Netto delle righe senza abbinamento',money(a.unmatchedNet)):'')+
+  (a.ignored?record('Righe informative o tecniche ignorate',nfmt(a.ignored)):'')+
   (a.notes||[]).map(t=>'<p>'+esc(t)+'</p>').join('')+
   detail('Righe da controllare',rows.filter(warn),true)+
   detail('Saldi e righe escluse dai totali',rows.filter(r=>['balance','info'].includes(r.kind)))+
@@ -1894,7 +1901,7 @@ const qualityPage=(()=>{
    await rpc('dashboard_review_import_v1',{p_id:f.id,p_revision:f.revision,p_reviewed:!f.reviewed_at});
    if(modal&&n===fileRequest)el('Modal').close();
    if(currentImportDetail?.summary?.id===f.id){
-    currentImportDetail=null;$('importDetailPanel').classList.add('hidden');
+    closeImportDetail();
    }
    await Promise.all([loadOverview(),load()]);
    el('Feedback').textContent=f.reviewed_at?'Segnalazione riaperta.':'Controllo salvato. Puoi riaprirlo in File verificati.';
@@ -2234,7 +2241,7 @@ function coherenceOpenMovement(id){
 }
 
 
-let showAllImports=false;
+let showAllImports=true;
 let currentImportDetail=null,importRequest=0;
 
 function importScope(){return window.BudgetFamilyPerspectives?.current?.()||'MASSIMO'}
@@ -2259,6 +2266,7 @@ function syncImportOwnerOptions(accounts){
   el.value=names.includes(previous)?previous:(names.includes('Massimo')?'Massimo':names[0]);
 }
 function displayImportFilename(name){
+  if(importChannel(name)==='Telegram')return 'Telegram · '+String(name).slice(9,17);
   return String(name||'').replace(/^\d{8}T\d{6}_[a-f0-9]{8}(?:_mobile|_desktop)?__/i,'');
 }
 function safeImportFilename(name){
@@ -2417,18 +2425,68 @@ async function resolveImportDuplicateReview(id,decision,button){
  }
 }
 function renderImports(imports){
-  const all=(imports||[]).filter(importOwned),rows=showAllImports?all:all.slice(0,5);
-  if($('toggleImportHistory')){
-    $('toggleImportHistory').textContent=showAllImports?'Solo recenti':('Storico import'+(all.length>5?' ('+nfmt(all.length)+')':''));
-  }
-  const desktop='<div class="imports-desktop table-wrap"><table class="table" style="table-layout:auto;min-width:860px"><thead><tr><th>Data</th><th>Proprietario</th><th>Modalità</th><th>File</th><th>Banca</th><th>Esito</th><th>Nuovi</th><th>Duplicati</th><th>Riconciliazione</th><th></th></tr></thead><tbody>'+
-    (rows.length?rows.map(x=>'<tr><td>'+esc((x.imported_at||'').slice(0,10))+'</td><td>'+esc(x.owner)+'</td><td>'+esc(importChannel(x.filename))+'</td><td style="overflow-wrap:anywhere">'+esc(displayImportFilename(x.filename))+'</td><td>'+esc(String(x.bank||'').replace(/_/g,' '))+'</td><td>'+importStateBadge(x)+'</td><td>'+nfmt(x.imported_rows)+'</td><td>'+nfmt(x.duplicates)+'</td><td>'+auditBadge(x)+'</td><td><div class="compact-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></td></tr>').join(''):'<tr><td colspan="10" class="muted">Nessun import</td></tr>')+
-    '</tbody></table></div>';
-  const mobile='<div class="import-mobile-list">'+(rows.length?rows.map(x=>{
-    const rawOnly=Number(x.raw_only||0),problems=Number(x.open_anomalies||0);
-    return '<div class="import-mobile-card"><div class="import-mobile-top"><div><div class="import-mobile-name">'+esc(displayImportFilename(x.filename))+'</div><div class="import-mobile-meta">'+esc(x.owner)+' · '+esc(importChannel(x.filename))+' · '+esc((x.imported_at||'').slice(0,10))+' · '+esc(String(x.bank||'').replace(/_/g,' '))+'</div></div>'+importStateBadge(x)+'</div><div class="import-mobile-counts"><strong>'+nfmt(x.imported_rows)+' nuovi</strong> · '+nfmt(x.duplicates)+' duplicati'+(rawOnly?' · '+nfmt(rawOnly)+' esclusi':'')+(problems?' · <strong>'+nfmt(problems)+' da verificare</strong>':'')+'</div>'+auditBadge(x)+'<div class="import-mobile-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></div>';
-  }).join(''):'<div class="muted">Nessun import</div>')+'</div>';
-  $('importsTable').innerHTML=desktop+mobile;
+ const all=(imports||[]).filter(importOwned);
+ const value=id=>$(id)?.value||'';
+ const bank=x=>String(x.bank||'').replace(/_/g,' ');
+ const date=x=>String(x.imported_at||'').slice(0,10);
+ const channel=x=>importChannel(x.filename);
+ const state=x=>importStateInfo(x).label;
+ const outcome=x=>{
+   if(x.status==='FAILED')return 'Da controllare';
+   if(x.status==='PROCESSING'||x.audit?.state==='running')return 'In corso';
+   if(x.audit?.state==='balanced')return 'Riconciliato';
+   if(x.reviewed_at)return 'Verifica manuale';
+   if(x.audit?.state==='matched')return 'Movimenti verificati';
+   if(x.audit?.state==='unavailable')return 'Parziale';
+   return x.audit||x.open_anomalies||x.reviewable||x.status==='COMPLETED_WITH_ERRORS'?'Da controllare':'Da riconciliare';
+ };
+ const problem=x=>['Da controllare','Parziale'].includes(outcome(x));
+ const options=(id,title,fn)=>{
+   const el=$(id);if(!el)return;
+   const old=el.value,items=[...new Set(all.map(fn).filter(Boolean))].sort();
+   el.innerHTML='<option value="">'+title+'</option>'+items.map(v=>'<option>'+esc(v)+'</option>').join('');
+   el.value=items.includes(old)?old:'';
+ };
+ options('impBank','Tutte le banche',bank);
+ options('impChannel','Tutte le modalità',channel);
+ options('impResult','Tutti gli esiti',outcome);
+ const active=['impBank','impChannel','impResult','impFrom','impTo'].some(value)||$('impIssues')?.checked;
+ const base=all.filter(x=>(!value('impBank')||bank(x)===value('impBank'))&&(!value('impChannel')||channel(x)===value('impChannel'))&&(!value('impFrom')||date(x)>=value('impFrom'))&&(!value('impTo')||date(x)<=value('impTo')));
+ const count=fn=>nfmt(base.filter(fn).length);
+ $('impStats').innerHTML=[['File elaborati',count(x=>['COMPLETED','COMPLETED_WITH_ERRORS'].includes(x.status)),'Esclusi falliti e in corso'],['Riconciliati',count(x=>outcome(x)==='Riconciliato'),'Movimenti e saldi quadrano'],['Verificati',count(x=>['Verifica manuale','Movimenti verificati'].includes(outcome(x))),'Senza saldo o con verifica manuale'],['Parziali',count(x=>outcome(x)==='Parziale'),'Originale assente o illeggibile'],['Da controllare',count(x=>outcome(x)==='Da controllare'),'Errori o anomalie aperte']].map(([label,n,help],i)=>'<div class="card kpi"><div class="label">'+label+'</div><div class="value" '+(i>=3&&n!=='0'?'style="color:var(--imp-alert)"':'')+'>'+n+'</div><div class="sub">'+help+'</div></div>').join('');
+ const cols=[['Data',x=>String(x.imported_at||'')],['Proprietario',x=>x.owner],['Modalità',channel],['File',x=>displayImportFilename(x.filename)],['Banca',bank],['Import',state],['Nuovi',x=>Number(x.imported_rows||0)],['Già presenti',x=>Number(x.audit?.rows?.filter(r=>r.kind==='existing').length??x.duplicates??0)],['Esito',outcome]];
+ const idx=Number(value('impSort'))||0,dir=value('impDir')==='asc'?1:-1;
+ const filtered=base.filter(x=>(!value('impResult')||outcome(x)===value('impResult'))&&(!$('impIssues')?.checked||problem(x)));
+ const recent=!showAllImports&&!active;
+ const rows=recent?filtered.slice(0,5):filtered;
+ rows.sort((a,b)=>{const f=cols[idx][1],l=f(a),r=f(b);return dir*(typeof l==='number'?l-r:String(l).localeCompare(String(r),'it',{numeric:true}))});
+ $('toggleImportHistory').textContent=recent?'Storico import ('+nfmt(all.length)+')':'Solo recenti';
+ $('impSummary').textContent=nfmt(rows.length)+' file visualizzati su '+nfmt(all.length)+' nel perimetro · I contatori seguono banca, modalità e date di importazione.';
+ const actions=x=>'<div class="compact-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'" aria-expanded="false">Dettagli</button>'+(['COMPLETED','COMPLETED_WITH_ERRORS'].includes(x.status)&&x.audit?.state!=='running'?'<button class="btn ghost compact" data-imp-run="'+esc(x.id)+'">Riconcilia</button>':'')+(x.audit?.original===false?'':'<button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button>')+'</div>';
+ const result=x=>auditBadge(x)+(problem(x)?'<div class="small imp-warning">'+esc(({missing:'Possibili movimenti mancanti',check:'Controlla le righe dubbie',technical:'Verifica la lettura del CSV',timeout:'Ripeti la riconciliazione',unavailable:'Verifica parziale · controlla il CSV originale'})[x.audit?.state]||'Apri i dettagli per verificare')+'</div>':'');
+ const head=cols.map(([name],i)=>'<th aria-sort="'+(idx===i?(dir===1?'ascending':'descending'):'none')+'"><button type="button" class="imp-sort" data-imp-sort="'+i+'">'+name+(idx===i?(dir===1?' ↑':' ↓'):' ↕')+'</button></th>').join('');
+ const desktop='<div class="imports-desktop table-wrap"><table class="table" style="table-layout:auto;min-width:860px"><thead><tr>'+head+'<th>Azioni</th></tr></thead><tbody>'+rows.map(x=>'<tr>'+[esc(date(x).split('-').reverse().join('/')),esc(x.owner),esc(channel(x)),esc(displayImportFilename(x.filename)),esc(bank(x)),importStateBadge(x),nfmt(x.imported_rows),nfmt(cols[7][1](x)),result(x),actions(x)].map(v=>'<td style="overflow-wrap:anywhere">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const mobile='<div class="import-mobile-list">'+rows.map(x=>'<div class="import-mobile-card"><div class="import-mobile-top"><div><div class="import-mobile-name">'+esc(displayImportFilename(x.filename))+'</div><div class="import-mobile-meta">'+esc([x.owner,bank(x),channel(x),date(x).split('-').reverse().join('/')].join(' · '))+'</div></div>'+importStateBadge(x)+'</div><div class="import-mobile-counts">'+nfmt(x.imported_rows)+' nuovi · '+nfmt(cols[7][1](x))+' già presenti</div>'+result(x)+actions(x)+'</div>').join('')+'</div>';
+ const panel=$('importDetailPanel');
+ if(panel?.parentNode&&$('importsTable').contains(panel))$('importsTable').after(panel);
+ $('importsTable').innerHTML=rows.length?desktop+mobile:'<p class="muted">Nessun file con questi filtri.</p>';
+ if(panel?.dataset?.fileId){
+   const b=[...$('importsTable').querySelectorAll('[data-import-detail]')].find(b=>b.dataset.importDetail===panel.dataset.fileId&&b.offsetWidth);
+   if(b)placeImportDetail(b);else closeImportDetail();
+ }
+}
+function closeImportDetail(){
+ const panel=$('importDetailPanel');importRequest++;currentImportDetail=null;
+ panel.classList.add('hidden');delete panel.dataset.fileId;
+ $('importsTable').after(panel);
+ $('importsTable').querySelectorAll('.imp-expanded').forEach(n=>n.remove());
+ $('importsTable').querySelectorAll('[data-import-detail]').forEach(b=>{b.setAttribute('aria-expanded','false');b.textContent='Dettagli'});
+}
+function placeImportDetail(b){
+ const panel=$('importDetailPanel'),tr=b.closest('tr');
+ panel.dataset.fileId=b.dataset.importDetail;b.setAttribute('aria-expanded','true');b.textContent='Chiudi';
+ if(tr){const row=document.createElement('tr');row.className='imp-expanded';tr.after(row);const cell=row.insertCell();cell.colSpan=10;cell.append(panel)}
+ else b.closest('.import-mobile-card').append(panel);
 }
 function importRawAmountLabel(row){
   const raw=String(row?.raw_amount??'').trim();
@@ -2499,7 +2557,7 @@ function renderImportDetail(detail){
       '<div class="import-detail-stat"><span class="label">'+(processing?'Nuovi finora':'Nuovi')+'</span><strong>'+nfmt(imported)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Duplicati</span><strong>'+nfmt(duplicates)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Righe informative</span><strong>'+nfmt(informational)+'</strong></div>'+
-      '<div class="import-detail-stat"><span class="label">Problemi</span><strong>'+nfmt(s.open_anomalies??s.flagged??problems)+'</strong></div>'+
+      '<div class="import-detail-stat"><span class="label">Problemi</span><strong>'+nfmt(s.audit?.verified?0:(s.open_anomalies??s.flagged??problems))+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Nuovi fuori budget</span><strong>'+nfmt(s.budget_excluded||0)+'</strong></div>'+
     '</div>'+
     (s.audit?qualityPage.reviewPanel(s,false):fileAuditPanel(s,false)+'<div class="import-audit-check '+(auditOk||s.reviewed_at?'':'warn')+'"><strong>'+ (processing?'Elaborazione in corso':(auditOk?'Tutte le righe sono documentate':s.reviewed_at?'Scarto già verificato':'Controllo completezza da verificare')) +'</strong> · '+nfmt(auditTotal)+' righe '+(processing?'elaborate':'spiegate')+' su '+nfmt(total)+(processing?' · '+nfmt(progressPct)+'%':'')+'.</div>'+
@@ -2514,6 +2572,7 @@ function renderImportDetail(detail){
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function openImportDetail(id){
+  if($('importDetailPanel').dataset.fileId&&$('importDetailPanel').dataset.fileId!==id)closeImportDetail();
   const request=++importRequest;currentImportDetail=null;
   const box=$('importDetailPanel');box.classList.remove('hidden');box.innerHTML='<div class="muted"><span class="spinner"></span>Carico riepilogo import…</div>';
   try{
@@ -2541,33 +2600,8 @@ async function downloadImportFile(row){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderOverview(){
-  const perspective=window.BudgetFamilyPerspectives?.current?.()||"MASSIMO";
-  const owned=row=>perspective==="FAMILY"||String(row?.owner||"").toUpperCase()===perspective;
-  const accounts=(overview?.accounts||[]).filter(owned);
-  const imports=(overview?.imports||[]).filter(owned);
-  const transactions=(overview?.transactions||[]).filter(owned);
-  // Keep the upload target aligned with the visible register.
   syncImportOwnerOptions(overview?.accounts||[]);
-  const label=perspective==="FAMILY"?"familiari":perspective==="LUISA"?"di Luisa":"di Massimo";
-  const expenseLabel=$('ovExpenseYear')?.closest('.kpi')?.querySelector('.label');
-  if(expenseLabel)expenseLabel.textContent="Spese "+label;
-  const mov=accounts.reduce((s,x)=>s+Number(x.movements||0),0);
-  const an=imports.reduce((s,x)=>s+Number(x.open_anomalies||0),0);
-  const dates=accounts.flatMap(x=>[x.first_date,x.last_date]).filter(Boolean).sort();
-  $('ovMovements').textContent=nfmt(mov);$('ovAnomalies').textContent=nfmt(an);$('ovFirst').textContent=dates[0]||'—';$('ovLast').textContent=dates.at(-1)||'—';
-  const year=new Date().getFullYear(),yr=transactions.filter(x=>String(x.transaction_date||'').startsWith(String(year)));
-  const income=yr.filter(x=>Number(x.amount)>0&&!['TRANSFER','OPENING_BALANCE','INVESTMENT'].includes(x.transaction_type)).reduce((s,x)=>s+Number(x.amount||0),0);
-  const investment=yr.filter(x=>x.transaction_type==='INVESTMENT'&&Number(x.amount)<0).reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0);
-  const expense=yr.filter(x=>Number(x.amount)<0&&!['TRANSFER','OPENING_BALANCE','INVESTMENT'].includes(x.transaction_type)).reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0);
-  const residual=income-expense-investment;
-  $('ovFinanceYear').textContent='Anno '+year;
-  $('ovIncomeYear').textContent=euro(income);
-  $('ovExpenseYear').textContent=euro(expense);
-  $('ovInvestmentYear').textContent=euro(investment);
-  $('ovResidualYear').textContent=euro(residual);
-  $('ovInvestmentRate').textContent=income>0?pct(investment/income*100):'—';
-
-  renderImports(imports);
+  renderImports(overview?.imports||[]);
 }
 function table(headers,rows){return `<div class="table-wrap"><table class="table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}" class="muted">Nessun dato</td></tr>`}</tbody></table></div>`}
 function categoryLabel(c){return [c.level1_name,c.level2_name,c.level3_name].filter(Boolean).join(' › ')}
@@ -5818,7 +5852,13 @@ $('coherenceTable').addEventListener('click',e=>{
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');setBusy(b,true,'Accesso');msg($('loginMsg'),'');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});setBusy(b,false);if(error)return msg($('loginMsg'),error.message,true);showApp(data.user)};
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();showLogin()};
 $('openImportUpload').onclick=()=>{$('importUploadPanel').classList.toggle('hidden');if(!$('importUploadPanel').classList.contains('hidden'))syncImportOwnerOptions(overview?.accounts||[]);window.BudgetFamilyNavigation?.select($('importUploadPanel').classList.contains('hidden')?'overview':'import')};
-$('toggleImportHistory').onclick=()=>{showAllImports=!showAllImports;renderOverview()};
+function resetImportFilters(all){
+ for(const el of $('impFilters').querySelectorAll('select,input')){if(el.tagName==='SELECT')el.selectedIndex=0;else if(el.type==='checkbox')el.checked=false;else el.value=''}
+ showAllImports=all;closeImportDetail();renderOverview();
+}
+$('impReset').onclick=()=>resetImportFilters(true);
+$('impFilters').onchange=()=>{showAllImports=true;closeImportDetail();renderOverview()};
+$('toggleImportHistory').onclick=()=>resetImportFilters(!showAllImports);
 $('cancelImportUpload').onclick=()=>{window.BudgetFamilyNavigation?.select('overview');$('importUploadPanel').classList.add('hidden');importUploadMessage('');$('importFile').value=''};
 $('uploadImportFile').onclick=uploadBankImport;
 $('duplicateReviewPanel').addEventListener('click',e=>{
@@ -5827,11 +5867,16 @@ $('duplicateReviewPanel').addEventListener('click',e=>{
  if(btn)resolveImportDuplicateReview(btn.dataset.duplicateReviewId,btn.dataset.duplicateReviewDecision,btn);
 });
 $('importsTable').addEventListener('click',e=>{
-  const detail=e.target.closest('[data-import-detail]');if(detail){openImportDetail(detail.dataset.importDetail);return}
+  const sort=e.target.closest('[data-imp-sort]');
+  if(sort){const i=sort.dataset.impSort;$('impDir').value=$('impSort').value===i&&$('impDir').value==='asc'?'desc':'asc';$('impSort').value=i;renderOverview();return}
+  const run=e.target.closest('[data-imp-run]');
+  if(run){const id=run.dataset.impRun;runFileAudit(id,run,async()=>{if(currentImportDetail?.summary?.id===id)await openImportDetail(id)});return}
+  const detail=e.target.closest('[data-import-detail]');
+  if(detail){const closing=detail.getAttribute('aria-expanded')==='true';closeImportDetail();if(!closing){placeImportDetail(detail);openImportDetail(detail.dataset.importDetail)}return}
   const down=e.target.closest('[data-import-download]');if(down){const row=(overview?.imports||[]).find(x=>x.id===down.dataset.importDownload);downloadImportFile(row)}
 });
 $('importDetailPanel').addEventListener('click',e=>{
-  if(e.target.closest('[data-close-import-detail]')){importRequest++;$('importDetailPanel').classList.add('hidden');currentImportDetail=null;return}
+  if(e.target.closest('[data-close-import-detail]')){closeImportDetail();return}
   const rerun=e.target.closest('[data-rerun-file]');
   if(rerun&&currentImportDetail){const f=currentImportDetail.summary;runFileAudit(f.id,rerun,async a=>{if(f===currentImportDetail?.summary)await openImportDetail(f.id)});return}
   if(e.target.closest('[data-review-import]')){qualityPage.saveFileReview(currentImportDetail?.summary);return}
