@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.2-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.2-20261221">
-<script src="shared/perspectives.js?v=74.8.2-20261221"></script>
+<script src="shared/app-config.js?v=74.8.3-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.3-20261221">
+<script src="shared/perspectives.js?v=74.8.3-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -741,6 +741,21 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
             </div>
             <div id="accountIbanStatus" role="status" aria-live="polite"></div>
             <div id="accountIbanTable"></div>
+            <div class="rule-box">
+              <details>
+                <summary><strong>Come si riconosce un giroconto</strong></summary>
+                <ol>
+                  <li>Durante l’import, il motore cerca nella descrizione del bonifico l’IBAN dell’altro conto attivo ING o Trade Republic dello stesso titolare. Se l’IBAN coincide, può classificare il movimento anche quando è stata importata una sola riga.</li>
+                  <li>Per un movimento Trade Republic senza IBAN può valere anche un nominativo già verificato sullo stesso conto con quell’IBAN. Per abbinare la seconda riga, il motore cerca un importo opposto entro un giorno e un riscontro sul conto.</li>
+                  <li>Il movimento diventa <strong>Trasferimenti › Giroconto interno</strong>. Resta visibile sul conto bancario ed è escluso da entrate e spese del titolare.</li>
+                </ol>
+              </details>
+              <details>
+                <summary><strong>Come rielaborare i movimenti già importati</strong></summary>
+                <p>Salvare un IBAN abilita il riconoscimento nei prossimi import. Per lo storico, in <strong>Qualità dei dati → Classificazioni</strong> puoi usare <strong>Riallinea</strong> sui movimenti per cui compare il comando. Il ricalcolo applica anche il controllo dei giroconti e rispetta le protezioni manuali.</p>
+                <p>Se il comando è assente, apri il bonifico in <strong>Movimenti e verifica</strong>, scegli <strong>Trasferimento familiare / interno</strong> e premi <strong>Salva movimento</strong>. Ripeti per l’accredito o l’addebito corrispondente. Per più bonifici, il ricalcolo automatico mirato si esegue sui movimenti individuati tramite IBAN.</p>
+              </details>
+            </div>
           </div>
           <dialog id="accountIbanDialog" class="account-iban-dialog" aria-labelledby="accountIbanTitle">
             <form id="accountIbanForm" class="stack">
