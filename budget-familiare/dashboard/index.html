@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.7-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.7-20261221">
-<script src="shared/perspectives.js?v=74.8.7-20261221"></script>
+<script src="shared/app-config.js?v=74.8.8-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.8-20261221">
+<script src="shared/perspectives.js?v=74.8.8-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -3583,6 +3583,9 @@ function renderMovementAttributeControls(){
   if(tState)tState.innerHTML=effectiveT
     ?'<span class="movement-attribute-effective"><span class="movement-attribute-badge '+(tValue?"override ":"")+(effectiveT==="EXCEPTIONAL"?"exceptional":"")+'">'+movementTemporalityShort(effectiveT)+'</span>'+esc(movementTemporalityLabel(effectiveT))+' · '+(tValue?"override movimento":"default categoria")+'</span>'
     :'<span class="muted">Temporalità non definita.</span>';
+  if(tState&&!technical&&effectiveT==='EXCEPTIONAL'){
+    tState.insertAdjacentHTML('beforeend','<div>Incluso nei movimenti del conto e separato dalle spese o entrate ordinarie. Escluso dalla base di previsione.</div>');
+  }
   const fundingField=$("classInvestmentFundingSourceField"),fundingSel=$("classInvestmentFundingSource"),fundingState=$("classInvestmentFundingSourceState");
   const investment=target==="INVESTMENT";
   const showFunding=investment&&effectiveT==="PLANNED_OCCASIONAL"&&!technical;
@@ -3601,15 +3604,20 @@ function renderMovementAttributeControls(){
     if(tState)tState.textContent="Giroconto interno: Temporalità non utilizzata nel reporting economico.";
   }
 }
+function movementAttributeRpc(name,args){
+ const scope=window.BudgetFamilyPerspectives?.current?.()||'MASSIMO';
+ return rpc('dashboard_movement_attributes_v1',{p_scope:scope,p_function:name,p_args:args});
+}
 async function loadReportingAttributesState(row){
   const nSel=$("classNatureOverride"),tSel=$("classTemporalityOverride");
   if(nSel)nSel.disabled=true;if(tSel)tSel.disabled=true;
   try{
-    const flag=await rpc('dashboard_reporting_transaction_flag_v1',{p_transaction_id:row.id});
+    const flag=await movementAttributeRpc('dashboard_reporting_transaction_flag_v1',{p_transaction_id:row.id});
     if(!selectedRow||selectedRow.id!==row.id)return;
     movementApplyReportingAttributes(flag||{});
     await loadPurchaseFinancing(row);
   }catch(e){
+    if(!selectedRow||selectedRow.id!==row.id)return;
     if($("classNatureOverrideState"))$("classNatureOverrideState").textContent="Attributi reporting non disponibili";
     if($("classTemporalityOverrideState"))$("classTemporalityOverrideState").textContent=e.message||"Errore caricamento";
   }
@@ -3633,7 +3641,7 @@ function renderPurchaseFinancing(){
 async function loadPurchaseFinancing(row){
   const seq=++purchaseFinancingLoadSeq;purchaseFinancingState=null;renderPurchaseFinancing();
   try{
-    const data=await rpc('dashboard_reporting_purchase_financing_v1',{p_transaction_id:row.id});
+    const data=await movementAttributeRpc('dashboard_reporting_purchase_financing_v1',{p_transaction_id:row.id});
     if(seq!==purchaseFinancingLoadSeq||!selectedRow||String(selectedRow.id)!==String(row.id))return;
     purchaseFinancingState={...data,transactionId:String(row.id)};
   }catch(e){
@@ -3650,7 +3658,7 @@ async function savePurchaseFinancing(){
   purchaseFinancingBusy=true;$("savePurchaseFinancing").disabled=true;$("classPurchaseLoan").disabled=true;$("classPurchaseCoveredAmount").disabled=true;state.textContent="Salvataggio…";
   let saveError='';
   try{
-    const data=await rpc('dashboard_reporting_set_purchase_financing_v1',{p_transaction_id:id,p_loan_transaction_id:loan,p_covered_amount:amount});
+    const data=await movementAttributeRpc('dashboard_reporting_set_purchase_financing_v1',{p_transaction_id:id,p_loan_transaction_id:loan,p_covered_amount:amount});
     if(!selectedRow||String(selectedRow.id)!==String(id))return;
     purchaseFinancingState={...data,transactionId:String(id)};
     if(amount>0)selectedRow.exclude_from_forecast=true;
@@ -3660,36 +3668,42 @@ async function savePurchaseFinancing(){
 }
 async function saveMovementNatureOverride(){
   if(!selectedRow)return;
+  const row=selectedRow;
   const sel=$("classNatureOverride"),state=$("classNatureOverrideState");
   if(!sel||sel.disabled)return;
   const value=sel.value||null;sel.disabled=true;if(state)state.textContent="Salvataggio…";
   try{
-    const flag=await rpc('dashboard_reporting_set_transaction_nature_v1',{p_transaction_id:selectedRow.id,p_nature_override:value});
+    const flag=await movementAttributeRpc('dashboard_reporting_set_transaction_nature_v1',{p_transaction_id:row.id,p_nature_override:value});
+    if(selectedRow!==row)return;
     movementApplyReportingAttributes(flag||{});
     renderMovements();updateClassificationPipelineState();
-  }catch(e){if(state)state.textContent=e.message||"Errore salvataggio Natura";renderMovementAttributeControls()}
+  }catch(e){if(selectedRow!==row)return;renderMovementAttributeControls();if(state)state.textContent=e.message||"Errore salvataggio Natura"}
 }
 async function saveMovementTemporalityOverride(){
   if(!selectedRow)return;
+  const row=selectedRow;
   const sel=$("classTemporalityOverride"),state=$("classTemporalityOverrideState");
   if(!sel||sel.disabled)return;
   const value=sel.value||null;sel.disabled=true;if(state)state.textContent="Salvataggio…";
   try{
-    const flag=await rpc('dashboard_reporting_set_transaction_temporality_v1',{p_transaction_id:selectedRow.id,p_temporality_override:value});
+    const flag=await movementAttributeRpc('dashboard_reporting_set_transaction_temporality_v1',{p_transaction_id:row.id,p_temporality_override:value});
+    if(selectedRow!==row)return;
     movementApplyReportingAttributes(flag||{});
     renderMovements();updateClassificationPipelineState();
-  }catch(e){if(state)state.textContent=e.message||"Errore salvataggio Temporalità";renderMovementAttributeControls()}
+  }catch(e){if(selectedRow!==row)return;renderMovementAttributeControls();if(state)state.textContent=e.message||"Errore salvataggio Temporalità"}
 }
 async function saveInvestmentFundingSource(){
   if(!selectedRow)return;
+  const row=selectedRow;
   const sel=$("classInvestmentFundingSource"),state=$("classInvestmentFundingSourceState");
   if(!sel||sel.disabled)return;
   const value=sel.value||"CURRENT_SURPLUS";sel.disabled=true;if(state)state.textContent="Salvataggio…";
   try{
-    const flag=await rpc('dashboard_reporting_set_investment_funding_source_v1',{p_transaction_id:selectedRow.id,p_funding_source:value});
+    const flag=await movementAttributeRpc('dashboard_reporting_set_investment_funding_source_v1',{p_transaction_id:row.id,p_funding_source:value});
+    if(selectedRow!==row)return;
     movementApplyReportingAttributes(flag||{});
     renderMovements();updateClassificationPipelineState();
-  }catch(e){if(state)state.textContent=e.message||"Errore salvataggio origine fondi";renderMovementAttributeControls()}
+  }catch(e){if(selectedRow!==row)return;renderMovementAttributeControls();if(state)state.textContent=e.message||"Errore salvataggio origine fondi"}
 }
 function openMovementFromUrl(){
   if(deepLinkHandled)return;

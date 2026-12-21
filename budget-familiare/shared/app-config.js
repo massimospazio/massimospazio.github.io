@@ -1,7 +1,7 @@
 // Canonical source: massimospazio/budget-familiare; public files are deployed automatically.
 (function(){
-  const APP_VERSION='V74.8.7';
-  const APP_RELEASE='Duplicati ING · Data contabile e data valuta';
+  const APP_VERSION='V74.8.8';
+  const APP_RELEASE='Temporalità per titolare e gestione delle estinzioni anticipate';
   window.BudgetFamiliareApp=Object.freeze({version:APP_VERSION,release:APP_RELEASE});
   function apply(){
     document.querySelectorAll('[data-app-version]').forEach(function(el){el.textContent=APP_VERSION});

@@ -9,9 +9,9 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.8.7-20261221"></script>
-<link rel="stylesheet" href="../shared/perspectives.css?v=74.8.7-20261221">
-<script src="../shared/perspectives.js?v=74.8.7-20261221"></script>
+<script src="../shared/app-config.js?v=74.8.8-20261221"></script>
+<link rel="stylesheet" href="../shared/perspectives.css?v=74.8.8-20261221">
+<script src="../shared/perspectives.js?v=74.8.8-20261221"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
@@ -3058,7 +3058,7 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.8.7-20261221"></script>
+<script src="../shared/single-plan-board.js?v=74.8.8-20261221"></script>
 <script src="../shared/monthly-control.js?v=74.7.1-20261215"></script>
 <script>
 const sb=window.appSupabase;
@@ -3265,6 +3265,10 @@ const BF_SCOPED_READS=new Set([
  "dashboard_reporting_category_detail_v1","dashboard_reporting_scenario_actual_v3"
 ]);
 function bfScope(){return window.BudgetFamilyPerspectives?.current?.()||"MASSIMO"}
+function movementAttributeRpc(name,args){
+ const scope=bfScope();
+ return rpc('dashboard_movement_attributes_v1',{p_scope:scope,p_function:name,p_args:args});
+}
 function bfPlanningAvailable(){return bfScope()==="MASSIMO"}
 function bfMarkExcludedPlanning(){
  const disabled=!bfPlanningAvailable(),note="Da adattare alla prospettiva "+({LUISA:"Luisa",FAMILY:"Famiglia"}[bfScope()]||"selezionata");
@@ -5184,7 +5188,7 @@ async function setAnalysisMovementForecastExclusion(transactionId,exclude,btn){
   const keep=captureAnalysisSelection(),month=analysisSelectedMonth;
   setBusy(btn,true,exclude?"Escludo":"Ripristino");
   try{
-    await rpc("dashboard_reporting_set_forecast_exclusion_v1",{
+    await movementAttributeRpc("dashboard_reporting_set_forecast_exclusion_v1",{
       p_transaction_id:transactionId,
       p_exclude:exclude
     });
@@ -5212,7 +5216,7 @@ async function saveAnalysisExtraordinaryNote(transactionId,note,btn){
   if(!clean){msg($("analysisStatus"),"Inserisci una nota che spieghi il contesto.",true);return}
   setBusy(btn,true,"Salvo");
   try{
-    await rpc("dashboard_reporting_set_flag_note_v1",{p_transaction_id:transactionId,p_note:clean});
+    await movementAttributeRpc("dashboard_reporting_set_flag_note_v1",{p_transaction_id:transactionId,p_note:clean});
     const movement=analysisDetailData&&(analysisDetailData.movements||[]).find(function(x){return String(x.id)===String(transactionId)});
     if(movement)movement.extraordinary_note=clean;
     const rep=(report&&report.extraordinary_transactions||[]).find(function(x){return String(x.id)===String(transactionId)});
@@ -7949,7 +7953,7 @@ async function saveScenarioExtraordinaryNote(transactionId,note,btn){
   if(!clean){msg($("scenarioStatus"),"Inserisci una nota che spieghi il contesto.",true);return}
   setBusy(btn,true,"Salvo");
   try{
-    await rpc("dashboard_reporting_set_flag_note_v1",{p_transaction_id:transactionId,p_note:clean});
+    await movementAttributeRpc("dashboard_reporting_set_flag_note_v1",{p_transaction_id:transactionId,p_note:clean});
     const sx=(scenarioExtraordinaryMovements||[]).find(function(x){return String(x.transaction_id)===String(transactionId)});if(sx)sx.note=clean;
     const rep=(report&&report.extraordinary_transactions||[]).find(function(x){return String(x.id)===String(transactionId)});if(rep)rep.note=clean;
     if(analysisDetailData){
@@ -9603,7 +9607,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.8.7-20261221"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.8.8-20261221"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
