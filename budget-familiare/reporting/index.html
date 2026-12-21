@@ -9,9 +9,9 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.9.0-20261221"></script>
-<link rel="stylesheet" href="../shared/perspectives.css?v=74.9.0-20261221">
-<script src="../shared/perspectives.js?v=74.9.0-20261221"></script>
+<script src="../shared/app-config.js?v=74.9.1-20261221"></script>
+<link rel="stylesheet" href="../shared/perspectives.css?v=74.9.1-20261221">
+<script src="../shared/perspectives.js?v=74.9.1-20261221"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
@@ -3058,7 +3058,7 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.9.0-20261221"></script>
+<script src="../shared/single-plan-board.js?v=74.9.1-20261221"></script>
 <script src="../shared/monthly-control.js?v=74.7.1-20261215"></script>
 <script>
 const sb=window.appSupabase;
@@ -3293,7 +3293,7 @@ function bfTransferStrip(){
  const total=(field)=>visible.reduce((sum,r)=>sum+num(r[field]),0);
  const limited=historicalPeriodMode==="ALL"&&months.length<allowed.size;
  const unit=n=>money(n);
- host.innerHTML='<div class="bf-scope-flow-subrow"><div><strong>Trasferimenti registrati · '+esc(({MASSIMO:"Massimo",LUISA:"Luisa",FAMILY:"Famiglia"})[bfScope()])+'</strong><small>Operazioni finanziarie, non nuovi consumi o redditi.</small></div>'+
+ host.innerHTML='<div class="bf-scope-flow-subrow"><div><strong>Trasferimenti registrati · '+esc(({MASSIMO:"Massimo",LUISA:"Luisa",FAMILY:"Famiglia"})[bfScope()])+'</strong><small>'+(bfScope()==="FAMILY"?"I bonifici tra familiari sono esclusi da entrate e uscite consolidate.":"I bonifici tra familiari incidono sul bilancio individuale. Le quote già scorporate incidono solo sulla liquidità.")+'</small></div>'+
  '<div><small>Entrate trasferimenti</small><b>'+unit(total("transfer_in"))+'</b></div>'+
  '<div><small>Uscite trasferimenti</small><b>'+unit(total("transfer_out"))+'</b></div>'+
  '<div><small>Saldo movimenti conti</small><b>'+unit(total("account_flow_net"))+'</b></div></div>'+
@@ -5849,10 +5849,15 @@ function renderBalanceDrill(){
      const type=balanceDrillSelection.nature;
      const economicBase=cashRows.reduce((sum,r)=>sum+num(type==="INCOME"?(balanceDrillSelection.scope==="TOTAL"?r.incoming:r.incoming_ordinary):(balanceDrillSelection.scope==="TOTAL"?r.outgoing:r.outgoing_ordinary)),0);
      const excluded=type==="ALL_EXPENSE"&&!financial?historicalCategoryRows(balanceDrillSelection.mode||historicalPeriodMode).filter(x=>months.includes(String(x.month_start))&&String(x.direction)==="INVESTMENT"&&String(x.investment_temporality||"")!=="RECURRING").reduce((sum,x)=>sum+historicalCategoryAmount(x,balanceDrillSelection.scope),0):0;
-     const transfers=financial?months.reduce((sum,m)=>sum+num(type==="INCOME"?cashLensTransfer(m)?.transfer_in:cashLensTransfer(m)?.transfer_out),0):0;
-     const expected=economicBase-excluded+transfers;
+     const transfers=financial?months.reduce((sum,m)=>{
+       const tr=bfConsolidatedTransfers?.monthly?.find(x=>String(x.month_start)===String(m));
+       return sum+num(type==="INCOME"?tr?.external_in:tr?.external_out);
+     },0):0;
+     const grossField=(type==="INCOME"?"account_gross_in":"account_gross_out")+(balanceDrillSelection.scope==="TOTAL"?"":"_ordinary");
+     const adjustment=financial?cashRows.reduce((sum,row)=>sum+num(row[grossField]),0)-economicBase:0;
+     const expected=economicBase-excluded+transfers+adjustment;
      const gap=Math.round((economicBase-excluded-total)*100)/100;
-     $("balanceDrillSubtitle").textContent+=" · Barra "+money(expected)+" = categorie "+money(total)+(transfers?" + trasferimenti "+money(transfers):"")+(Math.abs(gap)>.02?" · altre differenze "+money(gap)+" (da verificare)":" · riconciliato.");
+     $("balanceDrillSubtitle").textContent+=" · Barra "+money(expected)+" = categorie "+money(total)+(Math.abs(adjustment)>.005?" + quote scorporate "+money(adjustment):"")+(transfers?" + trasferimenti esterni "+money(transfers):"")+(Math.abs(gap)>.02?" · altre differenze "+money(gap)+" (da verificare)":" · riconciliato.");
    }
   $("balanceDrillCategoryHint").textContent=groups.length+" categorie · % sul totale";
   $("balanceDrillSort").value=balanceDrillSort;$("balanceDrillL2Sort").value=balanceDrillL2Sort;$("balanceDrillCpSort").value=balanceDrillCpSort;
@@ -7541,6 +7546,7 @@ function cashAuditMatchedIds(rows){
 }
 function cashAuditFlowDecision(r){
  const kind=String(r.type||""),funding=String(r.funding||""),desc=String(r.description||"").toUpperCase();
+ if(r.transfer_kind==="FAMILY")return {economic:bfScope()==="FAMILY"||r.status==="EXCLUDED"?"No":"Sì",financial:bfScope()==="FAMILY"?"No":"Sì"};
  if(r.matched)return {economic:"No",financial:"No"};
  if(kind==="INVESTMENT")return {economic:funding==="PRIOR_WEALTH"?"No":"Sì",financial:"Sì"};
  if(kind==="TRANSFER"){
@@ -9609,7 +9615,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.9.0-20261221"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.9.1-20261221"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;

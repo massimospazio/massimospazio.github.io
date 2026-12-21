@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.9.0-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.9.0-20261221">
-<script src="shared/perspectives.js?v=74.9.0-20261221"></script>
+<script src="shared/app-config.js?v=74.9.1-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.9.1-20261221">
+<script src="shared/perspectives.js?v=74.9.1-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -484,7 +484,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
         <div class="card kpi"><div class="label">Da classificare</div><div id="kCategorize" class="value">—</div><div class="sub">Categoria mancante · priorità alta</div></div>
         <div class="card kpi"><div class="label">Da rivedere</div><div id="kReview" class="value">—</div><div class="sub">Eccezioni MCC non automatizzabili</div></div>
         <div class="card kpi"><div class="label">Confermati</div><div id="kReviewed" class="value">—</div><div class="sub">Sempre riapribili</div></div>
-        <div class="card kpi"><div class="label">Giroconti interni</div><div id="kInternalTransfers" class="value">—</div></div>
+        <div class="card kpi"><div class="label">Giroconti e bonifici familiari</div><div id="kInternalTransfers" class="value">—</div></div>
         <div class="card kpi"><div class="label">Copertura categorie</div><div id="kCategory" class="value">—</div></div>
       </div>
 
@@ -2632,8 +2632,13 @@ function movementKindLabel(k){return ({BONIFICO:'Bonifico',CARTA:'Carta',ADDEBIT
 function movementKindBadge(x){return `<span class="pill" title="Canale tecnico del movimento">${esc(movementKindLabel(x?.movement_kind))}</span>`}
 function transactionTypeLabel(t){return ({EXPENSE:'Spesa',INCOME:'Entrata',TRANSFER:'Trasferimento',FEE:'Commissione',INTEREST:'Interesse',INVESTMENT:'Investimento',OTHER:'Altro',OPENING_BALANCE:'Saldo iniziale'})[String(t||'').toUpperCase()]||t||'—'}
 function transferSemantic(row){
+  if(row?.transfer_kind==='FAMILY'){
+    const family=window.BudgetFamilyPerspectives?.current?.()==='FAMILY';
+    const label=family?'Trasferimento familiare':row.family_allocated?'Quota già attribuita':Number(row.amount)>0?'Entrata familiare':'Uscita familiare';
+    const title=family?'Bonifico escluso dal bilancio Famiglia.':row.family_allocated?'Quota già scorporata dall’accredito. Incide solo sulla liquidità.':'Incluso nel bilancio individuale ed escluso dal bilancio Famiglia.';
+    return {key:'INTERNAL',kind:'FAMILY',label,title};
+  }
   if(String(row?.transaction_type||'').toUpperCase()!=='TRANSFER')return null;
-  if(row.transfer_kind==='FAMILY')return {key:'INTERNAL',kind:'FAMILY',label:'Trasferimento familiare',title:'Bonifico tra titolari diversi della famiglia.'};
   if(row.transfer_kind==='PERSONAL')return {key:'INTERNAL',kind:'PERSONAL',label:'Giroconto personale',title:'IBAN di un altro conto monitorato dello stesso titolare.'};
   if(row.transfer_kind==='EXTERNAL'||/conto non monitorato/i.test(row.category_path||''))return {key:'INTERNAL',kind:'EXTERNAL',label:(Number(row.amount)<0?'Verso':'Da')+' conto non monitorato',title:'Giroconto personale. La liquidità sul conto monitorato cambia, le entrate e le spese economiche restano invariate.'};
   if(isInternalTransferMovement(row))return {key:'INTERNAL',label:'Giroconto interno',title:'Trasferimento interno senza IBAN identificato.'};
@@ -2643,12 +2648,16 @@ function transactionTypeDisplayLabel(row){
   return transferSemantic(row)?.label||transactionTypeLabel(row?.transaction_type);
 }
 function transactionTypeBadge(x){
-  const t=String(x?.transaction_type||'OTHER').toUpperCase(),semantic=transferSemantic(x),cls=({EXPENSE:'type-expense',INCOME:'type-income',TRANSFER:'type-transfer',INVESTMENT:'type-investment',FEE:'type-fee',INTEREST:'type-interest',OTHER:'type-other'})[t]||'type-other';
+  const t=String(x?.transaction_type||'OTHER').toUpperCase(),semantic=transferSemantic(x),cls=semantic?.kind==='FAMILY'?'type-transfer':({EXPENSE:'type-expense',INCOME:'type-income',TRANSFER:'type-transfer',INVESTMENT:'type-investment',FEE:'type-fee',INTEREST:'type-interest',OTHER:'type-other'})[t]||'type-other';
   const label=semantic?.label||transactionTypeLabel(t),title=semantic?.title||'Tipo logico usato dalla pipeline';
   return `<span class="pill movement-type-pill ${cls}" title="${esc(title)}">${esc(label)}</span>`;
 }
 function movementTypeMatches(row,filter){
   if(!filter)return true;
+  if(row?.transfer_kind==='FAMILY'){
+    if(filter==='TRANSFER')return true;
+    if(filter==='EXPENSE'||filter==='INCOME')return !isInternalTransferMovement(row)&&filter===(Number(row.amount)>0?'INCOME':'EXPENSE');
+  }
   if(filter==='TRANSFER_INTERNAL')return transferSemantic(row)?.key==='INTERNAL';
   if(['TRANSFER_PERSONAL','TRANSFER_EXTERNAL','TRANSFER_FAMILY'].includes(filter))return transferSemantic(row)?.kind===filter.slice(9);
   if(filter==='TRANSFER_PENDING')return transferSemantic(row)?.key==='PENDING';
@@ -4287,6 +4296,7 @@ function isInternalTransferCategory(cat){
   return !!internal&&String(cat.id)===String(internal.id);
 }
 function isInternalTransferMovement(row){
+  if(row?.transfer_kind==='FAMILY')return !!row.family_allocated||window.BudgetFamilyPerspectives?.current?.()==='FAMILY';
   if(row?.transaction_type==='TRANSFER'&&(row.transfer_kind||/conto non monitorato/i.test(row.category_path||'')))return true;
   const internal=internalTransferCategory();
   if(internal&&String(row?.category_id||'')===String(internal.id))return true;
