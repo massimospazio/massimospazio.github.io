@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.6-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.6-20261221">
-<script src="shared/perspectives.js?v=74.8.6-20261221"></script>
+<script src="shared/app-config.js?v=74.8.7-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.7-20261221">
+<script src="shared/perspectives.js?v=74.8.7-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -1259,6 +1259,13 @@ async function runFileAudit(id,btn,after){
  }catch(e){if(session===movementSession)alert(e.message||'Riprova tra poco.')}
  finally{btn.disabled=false;btn.textContent='Riconcilia nuovamente'}
 }
+function bankReviewDate(value){
+ const iso=String(value||'').slice(0,10);
+ return /^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.split('-').reverse().join('/'):'—';
+}
+function duplicateDates(posted,value){
+ return 'Data contabile '+bankReviewDate(posted)+' · Data valuta '+bankReviewDate(value);
+}
 function fileAuditPanel(f,modal){
  if(!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status))return '';
  const a=f.audit||{},money=v=>v==null?'—':euro(v/100);
@@ -1267,7 +1274,7 @@ function fileAuditPanel(f,modal){
  const heading='<div class="bf-audit"><div class="section-title"><strong>Riconciliazione</strong>'+auditBadge(f)+cmd+'</div>';
  if(!a.at)return heading+'<p>'+(a.state==='running'?'Controllo in corso. Riapri i dettagli tra poco.':'Avvia il controllo per confrontare il file con l’archivio.')+'</p></div>';
  const rows=a.rows||[],warn=r=>['missing','ambiguous','technical','invalid'].includes(r.kind);
- const line=r=>'<div class="bf-audit-row '+(warn(r)?'warn':'')+'"><b>Riga '+nfmt(r.n)+' · '+esc(r.d||'—')+' · '+money(r.amount)+'</b><br>'+esc(r.desc||'—')+'<br><strong>'+esc(r.reason)+'</strong></div>';
+ const line=r=>'<div class="bf-audit-row '+(warn(r)?'warn':'')+'"><b>Riga '+nfmt(r.n)+' · '+duplicateDates(r.d,r.valueDay)+' · '+money(r.amount)+'</b><br>'+esc(r.desc||'—')+'<br><strong>'+esc(r.reason)+'</strong></div>';
  const detail=(title,list,open=false)=>list.length?'<details '+(open?'open':'')+'><summary>'+title+' · '+nfmt(list.length)+'</summary>'+list.map(line).join('')+'</details>':'';
  return heading+'<p>'+esc(new Date(a.at).toLocaleString('it-IT'))+' · '+(a.verified?'CSV originale verificato':'Verifica parziale')+'</p>'+
   (a.count!=null?record('Movimenti trovati in archivio',nfmt(a.matched)+' su '+nfmt(a.count))+
@@ -1991,7 +1998,8 @@ const qualityPage=(()=>{
   if(!z){el('Sheet').innerHTML='<h2>Nessun caso selezionato</h2><p>Cambia il filtro o controlla le decisioni già prese.</p>'+button('tab3','Apri registro →');return}
   const can=z.match&&!z.locked;
   const proof=(s,w=false)=>'<div class="'+(w?'warn':'')+'"><b class="'+(w?'amber':'green')+'">'+(w?'!':'✓')+'</b><span>'+s+'</span></div>';
-  let info=proof('Stesso conto, data, valuta e importo con segno.');
+  let info=proof('Stesso conto, data contabile, divisa e importo con segno.');
+  if(new Set(z.rows.map(r=>r.value).filter(Boolean)).size>1)info+=proof('Le date valuta diverse suggeriscono operazioni distinte.',true);
   if(z.pair)info+=proof('Coincidono anche data valuta e causale.');
   if(z.ref)info+=proof('Stesso riferimento bancario del bonifico.');
   if(z.eq)info+=proof('Descrizioni identiche dopo la normalizzazione.');
@@ -2004,7 +2012,7 @@ const qualityPage=(()=>{
   if(!z.match)info+=proof(z.multi?'Riscontri insufficienti per escludere una riga.':'Coincidenza nello stesso caricamento. Potrebbero essere operazioni distinte.',true);
   if(z.locked)info+=proof('Esclusione bloccata. Sono presenti protezioni, note o collegamenti da preservare.',true);
   el('Sheet').innerHTML='<div class="between"><h2>'+esc(z.cat)+'</h2>'+mark(z.ref?'red':z.match?'amber':'muted',z.ref?'Stesso riferimento':z.match?'Forte somiglianza':'Coincidenza')+'</div><p>'+date(z.date)+' · '+acct(z)+'</p><div class="amountline">'+signed(z.amount,z.currency)+' <small>× '+z.rows.length+' righe</small></div><div class="verify">'+info+'</div>'+
-   '<h3>'+(can?'Quale registrazione vuoi conservare?':'Registrazioni a confronto')+'</h3><div class="src">'+z.rows.map((r,i)=>'<label><strong>'+(can?'<input type="radio" name="qKeep" value="'+i+'" '+(i===keep?'checked':'')+'>':'')+date(r.imported)+'</strong><span>'+esc(r.file)+'</span><small>Riga '+esc(r.row??'—')+' · Lettore '+esc(r.reader||'—')+'</small><small>'+esc(type(r.type))+' · '+esc(r.category||'Senza categoria')+'</small><small>Valuta '+date(r.value)+' · '+esc(r.reason||'—')+'</small><small>'+(r.text||'').length+' caratteri · '+r.len+' normalizzati</small></label>').join('')+'</div>'+
+   '<h3>'+(can?'Quale registrazione vuoi conservare?':'Registrazioni a confronto')+'</h3><div class="src">'+z.rows.map((r,i)=>'<label><strong>'+(can?'<input type="radio" name="qKeep" value="'+i+'" '+(i===keep?'checked':'')+'>':'')+date(r.imported)+'</strong><span>'+esc(r.file)+'</span><small>Riga '+esc(r.row??'—')+' · Lettore '+esc(r.reader||'—')+'</small><small>'+esc(type(r.type))+' · '+esc(r.category||'Senza categoria')+'</small><small>Data contabile '+date(z.date)+' · Data valuta '+date(r.value)+' · '+esc(r.reason||'—')+'</small><small>'+(r.text||'').length+' caratteri · '+r.len+' normalizzati</small></label>').join('')+'</div>'+
    '<details><summary>Confronta le descrizioni originali</summary>'+z.rows.map(r=>'<p>Riga '+esc(r.row??'—')+'</p><code>'+esc(r.text||'—')+'</code>').join('')+'</details>'+
    (can?'<div class="result">'+line('Totale registrato',signed(2*z.amount,z.currency))+line('Dopo l’esclusione',signed(z.amount,z.currency))+line('Variazione del flusso',signed(-z.amount,z.currency))+'</div>':'')+
    '<div class="actions">'+(can?button('drop','Escludi la copia','primary'):'')+button('real',z.rows.length===2?'Entrambe valide':'Tutte valide','minor')+button('later','Rimanda')+'</div>';
@@ -2114,7 +2122,7 @@ const qualityPage=(()=>{
   if(k==='refresh'){load();review();loadImportDuplicateReviews();return}
   if(k==='imports'){activateMainTab('overview');$('duplicateReviewPanel').scrollIntoView();return}
   if(k==='impact'&&!data)return pop('Verifica in corso','<p>Attendi il caricamento dello storico oppure premi Aggiorna.</p>');
-  if(k==='help')return pop('Come si controlla','<p>Il confronto storico cerca righe dello stesso conto con data contabile, importo con segno e valuta identici. Comprende anche i file caricati prima del controllo ING.</p><h3>Quando puoi escludere una copia</h3><p>Servono due importazioni diverse, data valuta e causale coincidenti. Deve coincidere anche il riferimento bancario o la descrizione normalizzata, intera o come prefisso di almeno 40 caratteri. Si ignorano spazi, punteggiatura e maiuscole.</p><p>Confronta l’estratto conto prima di confermare. In presenza di protezioni o collegamenti, l’esclusione è bloccata. Con Rimanda ritrovi il caso nel registro.</p>'+button('impact','Impatto sul Controllo →'));
+  if(k==='help')return pop('Come si controlla','<p>Il confronto storico cerca righe dello stesso conto con data contabile, importo con segno e divisa identici. Per ING due date valuta note e diverse distinguono i movimenti. Se una manca, la verifica resta aperta. Comprende anche i file caricati prima del controllo ING.</p><h3>Quando puoi escludere una copia</h3><p>Servono due importazioni diverse, data valuta e causale coincidenti. Deve coincidere anche il riferimento bancario o la descrizione normalizzata, intera o come prefisso di almeno 40 caratteri. Si ignorano spazi, punteggiatura e maiuscole.</p><p>Confronta l’estratto conto prima di confermare. In presenza di protezioni o collegamenti, l’esclusione è bloccata. Con Rimanda ritrovi il caso nel registro.</p>'+button('impact','Impatto sul Controllo →'));
   if(k==='impact'&&data)return impact();
   if(k==='allissues'){issue='all';classification();renderCoherence();return}
   if(k.startsWith('issue'))return;
@@ -2361,15 +2369,17 @@ async function loadImportDuplicateReviews(){
   qualityPage.imports(Number(result?.pending_count||reviews.length));
   if(!total){panel.innerHTML='<div class="duplicate-review-clear">✓ Nessun potenziale duplicato ING in attesa di conferma.</div>';return}
   panel.innerHTML='<div class="duplicate-review-heading"><div><strong>Potenziali duplicati ING da verificare · '+nfmt(total)+'</strong>'+
-   '<p>Stesso conto, data e importo (con segno). Questi movimenti sono temporaneamente <b>fuori da consuntivi, budget e previsioni</b>, finché non decidi.</p></div>'+
+   '<p>Stesso conto, data contabile e importo con segno. Due date valuta diverse indicano operazioni distinte. Se una manca, controlla il file originale. Questi movimenti sono temporaneamente <b>fuori da consuntivi, budget e previsioni</b>, finché non decidi.</p></div>'+
    '<button type="button" class="btn ghost compact" data-duplicate-review-refresh>↻ Aggiorna</button></div>'+
    pendingDuplicateReviews.map(r=>
    '<div class="duplicate-review-item"><div class="duplicate-review-primary"><span class="duplicate-review-pill">IN SOSPESO · non contabilizzato</span>'+
    '<strong>'+esc(new Date(String(r.transaction_date)+'T12:00:00Z').toLocaleDateString('it-IT',{timeZone:'UTC'}))+' · '+euro(r.amount)+'</strong><span>'+esc(r.account||'Conto ING')+'</span></div>'+
    '<div class="duplicate-review-compare"><div><small>Già presente · movimento di riferimento</small>'+
+    '<b>'+duplicateDates(r.matched_date,r.matched_value_date)+'</b>'+
     '<strong>'+esc(r.matched_description||'Descrizione non disponibile')+'</strong>'+
     '<small>Importato '+esc(String(r.matched_imported_at||'').slice(0,10))+'</small></div>'+
    '<div><small>Nuova riga esclusa · file '+esc(String(r.filename||'').replace(/^.*__/,''))+'</small>'+
+    '<b>'+duplicateDates(r.transaction_date,r.value_date)+'</b>'+
     '<strong>'+esc(r.description||r.causale||'Descrizione non disponibile')+'</strong>'+
     '<small>Importata '+esc(String(r.imported_at||'').slice(0,10))+'</small></div></div>'+
    '<div class="duplicate-review-actions">'+
@@ -2388,7 +2398,7 @@ async function resolveImportDuplicateReview(id,decision,button){
  const explain=isReal?
   'Vuoi confermare che il movimento '+euro(review.amount)+' del '+String(review.transaction_date)+' è una transazione REALE distinta? Verrà aggiunto a tutti i consuntivi e alle analisi.':
   'Confermi che il movimento '+euro(review.amount)+' del '+String(review.transaction_date)+' è un DUPLICATO? Resterà escluso e sarà tracciato nel registro di importazione.';
- if(!window.confirm(explain))return;
+ if(!window.confirm(explain+'\n\nGià presente · '+duplicateDates(review.matched_date,review.matched_value_date)+'\nNuova riga · '+duplicateDates(review.transaction_date,review.value_date)))return;
  if(button)button.disabled=true;
  try{
   await rpc('dashboard_resolve_ing_duplicate_review_v1',{p_review_id:id,p_decision:decision});
