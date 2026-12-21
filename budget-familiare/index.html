@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.3-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.3-20261221">
-<script src="shared/perspectives.js?v=74.8.3-20261221"></script>
+<script src="shared/app-config.js?v=74.8.4-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.4-20261221">
+<script src="shared/perspectives.js?v=74.8.4-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -673,6 +673,8 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
           <span class="muted small bulk-movement-help">I campi lasciati vuoti restano invariati. Le modifiche sono manuali, confermano il movimento e lo rendono protetto; non creano alias o regole.</span>
         </div>
         <div id="movementSummary" class="note"></div>
+        <div id="movementLoadStatus" role="status" aria-live="polite"></div>
+        <button id="movementReloadBtn" type="button" class="btn secondary compact hidden">Ricarica movimenti</button>
         <div id="movementsTable" style="margin-top:10px"></div>
       </div>
     </section>
@@ -787,6 +789,8 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
               <input id="categoryId" type="hidden" />
               <div id="categoryMsg"></div>
             </div>
+            <div id="categoryAuditLoadStatus" role="status" aria-live="polite"></div>
+            <button id="categoryAuditRetry" class="btn ghost compact hidden" type="button">Ricarica analisi categorie</button>
             <div id="categoryAuditKpis" class="grid category-audit-kpis"></div>
             <div class="category-viewbar">
               <div class="view-toggle">
@@ -1232,7 +1236,13 @@ async function rpc(name,args={}){
   }
 }
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)showApp(session.user);else showLogin()}
-function showLogin(){qualityPage.clear();accountIbanPage.clear();$('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
+function showLogin(){
+  qualityPage.clear();accountIbanPage.clear();
+  movementSession++;movementRefreshQueued=false;catData=null;managementExtras.clear();
+  deepLinkHandled=false;categoryDeepLinkHandled=false;selectedMovementIds.clear();
+  counterpartyFuzzySuggestions=[];fuzzySuggestionsError=null;duplicateSuggestions=[];duplicateSuggestionsError=null;
+  $('movementsTable').textContent='';
+  $('loginView').classList.remove('hidden');$('appView').classList.add('hidden')}
 async function showApp(user){
   if(!location.search&&!location.hash&&!/\/dashboard\//.test(location.pathname)){
     const view=window.BudgetFamilyPerspectives?.current()==='MASSIMO'?'control':'flow';
@@ -1243,53 +1253,137 @@ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$
   openingDashboard=true;openDashboardTabFromUrl();
   await loadAll();openingDashboard=false;if(!$('tab-coherence').classList.contains('hidden'))qualityPage.review()}
 let openingDashboard=false;
-async function loadAll(){await loadOverview();await loadMovementsData()}
+async function loadAll(){
+  if(!$('tab-categorization').classList.contains('hidden')){
+    await loadMovementsData();
+    await loadOverview();
+    return;
+  }
+  await loadOverview();
+  await loadMovementsData();
+}
 async function loadOverview(){try{overview=await rpc('dashboard_read_v1');renderOverview();await loadImportDuplicateReviews()}catch(e){console.error(e);$('accountsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`}}
-async function loadMovementsData(){
+let movementLoad=null,movementRefreshQueued=false,movementSession=0,catalogDuplicatesLoading=false;
+const managementExtras=new Set();
+
+function loadMovementsData(){
+  movementRefreshQueued=true;
+  if(!movementLoad){
+    movementLoad=(async()=>{
+      while(movementRefreshQueued){
+        movementRefreshQueued=false;
+        await refreshMovementsData();
+      }
+    })().finally(()=>{movementLoad=null});
+  }
+  return movementLoad;
+}
+async function refreshMovementsData(){
+  const session=movementSession;
+  const status=$('movementLoadStatus'),retry=$('movementReloadBtn');
+  retry.classList.add('hidden');
+  msg(status,catData?'':'Caricamento movimenti…');
   try{
-    // Evita di lanciare contemporaneamente tutte le RPC pesanti:
-    // con migliaia di movimenti la concorrenza saturava il DB e faceva superare
-    // lo statement_timeout di 8s anche a query che singolarmente terminano in pochi secondi.
-    const [base,aliases,projectsTags,rulesData,parsingRules]=await Promise.all([
-      rpc('dashboard_categorization_read_v1'),
-      rpc('dashboard_counterparty_aliases_read_v1'),
-      rpc('dashboard_projects_tags_read_v1'),
-      rpc('dashboard_rules_read_v1'),
-      rpc('dashboard_counterparty_parsing_rules_read_v1')
-    ]);
-
+    // Keep the main register ahead of the optional diagnostics.
     const movements=await rpc('dashboard_movements_read_v2');
-    const counterparties=await rpc('dashboard_counterparties_read_v1');
-    const categoryAudit=await rpc('dashboard_category_audit_v7',{p_period:categoryAuditPeriod,p_direction:analysisDirection});
-    const planningMeta=await rpc('dashboard_reporting_planning_meta_v1').catch(e=>{console.error('Planning meta',e);return {rows:[]}});
-    const owners=await rpc('dashboard_reporting_owners_v1').catch(e=>{console.error('Reporting owners',e);return []});
-    fuzzySuggestionsError=null;
-    const fuzzySuggestions=await rpc('dashboard_counterparty_fuzzy_suggestions_v1').catch(e=>{fuzzySuggestionsError=e?.message||'Errore caricamento suggerimenti fuzzy';console.error('Fuzzy suggestions',e);return null});
-    duplicateSuggestionsError=null;
-    const duplicates=await rpc('dashboard_counterparty_duplicate_suggestions_v1').catch(e=>{duplicateSuggestionsError=e?.message||'Errore caricamento detector duplicati';console.error('Duplicate detector',e);return []});
+    const [base,counterparties,projectsTags]=await Promise.all([
+      rpc('dashboard_categorization_read_v1'),
+      rpc('dashboard_counterparties_read_v1'),
+      rpc('dashboard_projects_tags_read_v1')
+    ]);
+    const aliases=await rpc('dashboard_counterparty_aliases_read_v1');
+    const [rulesData,parsingRules,owners]=await Promise.all([
+      rpc('dashboard_rules_read_v1'),
+      rpc('dashboard_counterparty_parsing_rules_read_v1'),
+      rpc('dashboard_reporting_owners_v1').catch(e=>{console.error('Reporting owners',e);return catData?.owners||[]})
+    ]);
+    if(session!==movementSession)return;
 
-    catData=base||{};
-    catData.counterparties=counterparties||[];
-    catData.aliases=aliases||[];
-    catData.movements=movements||[];
-    catData.projects=projectsTags?.projects||[];
-    catData.tags=projectsTags?.tags||[];
-    catData.mccRules=rulesData?.mcc_rules||[];
-    catData.compoundRules=rulesData?.compound_rules||[];
-    catData.parsingRules=parsingRules||[];
-    catData.categoryAudit=categoryAudit||{summary:{},months:[],rows:[]};
-    catData.planningMeta=planningMeta||{rows:[]};
-    catData.owners=owners||[];
-    duplicateSuggestions=duplicates||[];
-    if(Array.isArray(fuzzySuggestions)){fuzzySuggestionsError=null;counterpartyFuzzySuggestions=fuzzySuggestions}else counterpartyFuzzySuggestions=[];
-    renderMovementsPage();
-    renderCatalogs();
+    catData={...base,counterparties:counterparties||[],aliases:aliases||[],movements:movements||[],
+      projects:projectsTags?.projects||[],tags:projectsTags?.tags||[],mccRules:rulesData?.mcc_rules||[],
+      compoundRules:rulesData?.compound_rules||[],parsingRules:parsingRules||[],owners,
+      categoryAudit:catData?.categoryAudit,planningMeta:catData?.planningMeta};
+    managementExtras.clear();
+    catalogDuplicatesLoading=false;
+    counterpartyFuzzySuggestions=[];fuzzySuggestionsError=null;
+    duplicateSuggestions=[];duplicateSuggestionsError=null;
+    syncCounterpartyDatalists(counterparties||[]);
+    if(!$('tab-categorization').classList.contains('hidden')){
+      renderMovementsPage();
+      loadMovementSuggestions();
+    }
+    if(!$('tab-catalogs').classList.contains('hidden')&&catalogTab!=='accounts'){
+      loadCatalogExtras();
+      renderCatalogs();
+    }
     openCategoryDeepLinkFromUrl();
     openMovementFromUrl();
+    msg(status,'');
   }catch(e){
+    if(session!==movementSession)return;
     console.error(e);
-    $('movementsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`;
+    const reason=rpcErrorKind(e)==='TIMEOUT'?'La richiesta ha superato il tempo disponibile.':'Caricamento dei movimenti non riuscito.';
+    msg(status,reason+(catData?' L’elenco mostra i dati dell’ultimo caricamento.':''),true);
+    retry.classList.remove('hidden');
   }
+}
+function beginManagementExtra(key){
+  if(!catData||managementExtras.has(key))return null;
+  managementExtras.add(key);
+  return catData;
+}
+async function loadMovementSuggestions(){
+  const data=beginManagementExtra('fuzzy');
+  if(!data)return;
+  try{
+    const rows=await rpc('dashboard_counterparty_fuzzy_suggestions_v1');
+    if(catData!==data)return;
+    counterpartyFuzzySuggestions=Array.isArray(rows)?rows:[];
+    fuzzySuggestionsError=null;
+  }catch(e){
+    if(catData!==data)return;
+    fuzzySuggestionsError=e.message||'Errore caricamento suggerimenti';
+  }
+  if(!$('tab-categorization').classList.contains('hidden'))renderMovements();
+}
+function loadCatalogExtras(){
+  if(catalogTab==='categories')return loadCategoryDetails();
+  if(catalogTab==='merchants')return loadCatalogDuplicates();
+}
+async function loadCategoryDetails(){
+  const data=beginManagementExtra('categories');
+  if(!data)return;
+  const period=categoryAuditPeriod,direction=analysisDirection;
+  const status=$('categoryAuditLoadStatus'),retry=$('categoryAuditRetry');
+  retry.classList.add('hidden');
+  msg(status,'Caricamento dell’analisi per categoria…');
+  const [audit,meta]=await Promise.allSettled([
+    rpc('dashboard_category_audit_v7',{p_period:period,p_direction:direction}),
+    rpc('dashboard_reporting_planning_meta_v1')
+  ]);
+  if(catData!==data)return;
+  if(audit.status==='fulfilled'&&period===categoryAuditPeriod&&direction===analysisDirection)data.categoryAudit=audit.value;
+  if(meta.status==='fulfilled')data.planningMeta=meta.value;
+  const failed=audit.status==='rejected'||meta.status==='rejected';
+  msg(status,failed?'Alcuni dati dell’analisi per categoria sono temporaneamente indisponibili.':'',failed);
+  retry.classList.toggle('hidden',!failed);
+  if(catalogTab==='categories'&&!$('tab-catalogs').classList.contains('hidden'))renderCategoriesCatalog();
+}
+async function loadCatalogDuplicates(){
+  const data=beginManagementExtra('duplicates');
+  if(!data)return;
+  catalogDuplicatesLoading=true;
+  try{
+    const rows=await rpc('dashboard_counterparty_duplicate_suggestions_v1');
+    if(catData!==data)return;
+    duplicateSuggestions=rows||[];
+    duplicateSuggestionsError=null;
+  }catch(e){
+    if(catData!==data)return;
+    duplicateSuggestionsError=e.message||'Errore caricamento detector duplicati';
+  }
+  catalogDuplicatesLoading=false;
+  if(catalogTab==='merchants'&&!$('tab-catalogs').classList.contains('hidden'))renderMerchantsCatalog();
 }
 function categoryPathById(id){
   if(!id)return '—';
@@ -2570,9 +2664,12 @@ function movementAutomationMatches(row,filter){
 }
 function filteredMovements(){
   const q=$('movementSearch').value.trim().toLowerCase(),status=$('movementStatus').value,automation=$('movementAutomation').value,bank=$('movementBank').value,kind=$('movementKind').value,type=$('movementType').value,noteFilter=$('movementNote').value,reportingFilter=$('movementReporting')?.value||'',dir=$('movementDirection').value,cp=$('movementCounterparty').value,cat=$('movementCategory').value,project=$('movementProject').value,tag=$('movementTag').value,from=$('movementDateFrom').value,to=$('movementDateTo').value;
+  const categoryScope=movementCategoryScopeIds||(cat.startsWith('__L1__:')?categoryScopeIds(cat.slice(7),true):null);
   const rows=scopedMovementRows().filter(x=>{
-    const hay=[x.description,x.counterparty_name,x.category_path,x.raw_causale,x.raw_type,x.user_note,transactionTypeDisplayLabel(x),transactionTypeLabel(x.transaction_type),movementKindLabel(x.movement_kind),x.project_name,futureAutomationInfo(x).label,...(x.tags||[]).map(t=>t.name)].join(' ').toLowerCase();
-    if(q&&!textSearchMatches(hay,q))return false;
+    if(q){
+      const hay=[x.description,x.counterparty_name,x.category_path,x.raw_causale,x.raw_type,x.user_note,transactionTypeDisplayLabel(x),transactionTypeLabel(x.transaction_type),movementKindLabel(x.movement_kind),x.project_name,futureAutomationInfo(x).label,...(x.tags||[]).map(t=>t.name)].join(' ').toLowerCase();
+      if(!textSearchMatches(hay,q))return false;
+    }
     if(status&&x.review_status!==status)return false;
     if(automation&&!movementAutomationMatches(x,automation))return false;
     if(bank&&x.bank_name!==bank)return false;
@@ -2586,14 +2683,11 @@ function filteredMovements(){
     if(dir&&movementDirection(x).key!==dir)return false;
     if(cp==='__NONE__'&&x.counterparty_id)return false;
     if(cp&&cp!=='__NONE__'&&x.counterparty_id!==cp)return false;
-    if(movementCategoryScopeIds){
-      if(!movementCategoryScopeIds.has(String(x.category_id||'')))return false;
+    if(categoryScope){
+      if(!categoryScope.has(String(x.category_id||'')))return false;
     }else{
       if(cat==='__NONE__'&&x.category_id)return false;
-      if(cat&&cat!=='__NONE__'&&cat.startsWith('__L1__:')){
-        const l1Id=cat.slice(7),scope=categoryScopeIds(l1Id,true);
-        if(!scope.has(String(x.category_id||'')))return false;
-      }else if(cat&&cat!=='__NONE__'&&x.category_id!==cat)return false;
+      if(cat&&cat!=='__NONE__'&&x.category_id!==cat)return false;
     }
     if(project==='__NONE__'&&x.project_id)return false;
     if(project&&project!=='__NONE__'&&x.project_id!==project)return false;
@@ -2606,7 +2700,8 @@ function filteredMovements(){
   });
   return sortMovements(rows)
 }
-function sortMovements(rows){const mult=sortDir==='asc'?1:-1;return [...rows].sort((a,b)=>{let av=a[sortKey],bv=b[sortKey];if(sortKey==='amount'){av=Math.abs(Number(a.amount||0));bv=Math.abs(Number(b.amount||0))}if(sortKey==='has_note'){av=String(a.user_note||'').trim()?1:0;bv=String(b.user_note||'').trim()?1:0}if(sortKey==='counterparty_name'){av=a.counterparty_name||'';bv=b.counterparty_name||''}if(sortKey==='category_path'){av=a.category_path||'';bv=b.category_path||''}if(sortKey==='description'){av=a.description||'';bv=b.description||''}if(typeof av==='number'||typeof bv==='number')return (Number(av||0)-Number(bv||0))*mult;return String(av||'').localeCompare(String(bv||''),'it',{numeric:true,sensitivity:'base'})*mult})}
+const movementCollator=new Intl.Collator('it',{numeric:true,sensitivity:'base'});
+function sortMovements(rows){const mult=sortDir==='asc'?1:-1;return [...rows].sort((a,b)=>{let av=a[sortKey],bv=b[sortKey];if(sortKey==='amount'){av=Math.abs(Number(a.amount||0));bv=Math.abs(Number(b.amount||0))}if(sortKey==='has_note'){av=String(a.user_note||'').trim()?1:0;bv=String(b.user_note||'').trim()?1:0}if(sortKey==='counterparty_name'){av=a.counterparty_name||'';bv=b.counterparty_name||''}if(sortKey==='category_path'){av=a.category_path||'';bv=b.category_path||''}if(sortKey==='description'){av=a.description||'';bv=b.description||''}if(typeof av==='number'||typeof bv==='number')return (Number(av||0)-Number(bv||0))*mult;return movementCollator.compare(String(av||''),String(bv||''))*mult})}
 function sortHeader(label,key){const arrow=sortKey===key?(sortDir==='asc'?' ↑':' ↓'):'';return `<button class="sortbtn" data-sort="${key}">${esc(label)}${arrow}</button>`}
 function renderMovements(){const rows=filteredMovements();$('movementSummary').textContent=`${nfmt(rows.length)} movimenti visualizzati · volume ${euro(rows.reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0))}${movementCategoryScopeLabel?' · categoria '+movementCategoryScopeLabel:''}${fuzzySuggestionsError?' · suggerimenti fuzzy non disponibili':''}`;$('viewList').className=`btn ${viewMode==='list'?'secondary':'ghost'} compact`;$('viewGrouped').className=`btn ${viewMode==='grouped'?'secondary':'ghost'} compact`;if(viewMode==='grouped')renderGrouped(rows);else renderMovementList(rows);syncBulkSelectionUi()}
 function syncBulkSelectionUi(){
@@ -2659,7 +2754,7 @@ function renderGrouped(rows){
         :'<span class="pill automation-none">Non riconosciuta</span>';
     const raw=[...g.rawValues];
     const rawHtml=raw.length?`<div class="muted small mono">${esc(raw.slice(0,3).join(' · '))}${raw.length>3?` · +${raw.length-3}`:''}</div>`:'';
-    return `<div class="group-card"><div class="group-head"><div><div class="group-name">${esc(g.name)} ${kind}</div>${rawHtml}</div><div><strong>${nfmt(g.count)}</strong><br><span class="muted small">movimenti</span></div><div>${esc(g.first)} → ${esc(g.last)}</div><div><strong>${euro(g.volume)}</strong><br><span class="muted small">volume</span></div><div><span class="pill status-missing-category">${g.rows.filter(x=>x.review_status==='DA_CLASSIFICARE').length} da classificare</span><span class="pill status-review">${g.rows.filter(x=>x.review_status==='DA_REVISIONARE').length} da rivedere</span></div><button class="btn ghost compact" data-toggle-group="${i}">${expandedGroups.has(g.key)?'Nascondi':'Dettaglio'}</button></div><div class="group-detail ${expandedGroups.has(g.key)?'':'hidden'}">${groupDetailTable(g.rows)}</div></div>`;
+    return `<div class="group-card"><div class="group-head"><div><div class="group-name">${esc(g.name)} ${kind}</div>${rawHtml}</div><div><strong>${nfmt(g.count)}</strong><br><span class="muted small">movimenti</span></div><div>${esc(g.first)} → ${esc(g.last)}</div><div><strong>${euro(g.volume)}</strong><br><span class="muted small">volume</span></div><div><span class="pill status-missing-category">${g.rows.filter(x=>x.review_status==='DA_CLASSIFICARE').length} da classificare</span><span class="pill status-review">${g.rows.filter(x=>x.review_status==='DA_REVISIONARE').length} da rivedere</span></div><button class="btn ghost compact" data-toggle-group="${i}">${expandedGroups.has(g.key)?'Nascondi':'Dettaglio'}</button></div>${expandedGroups.has(g.key)?'<div class="group-detail">'+groupDetailTable(g.rows)+'</div>':''}</div>`;
   }).join(''):'<div class="muted">Nessun movimento con i filtri selezionati.</div>';
 }
 function groupDetailTable(rows){return `<div class="table-wrap"><table class="table nested-table"><thead><tr><th style="width:3%"></th><th style="width:7%">Data</th><th style="width:7%">Banca</th><th style="width:6%">Canale</th><th style="width:7%">Tipo</th><th style="width:23%">Descrizione</th><th style="width:12%">Controparte</th><th style="width:12%">Categoria</th><th style="width:7%">Progetto / Tag</th><th style="width:7%">Importo</th><th style="width:5%">Stato</th><th style="width:4%"></th></tr></thead><tbody>${sortMovements(rows).map(x=>`<tr><td><input class="movement-select" type="checkbox" data-select-movement="${x.id}" ${selectedMovementIds.has(x.id)?'checked':''} /></td><td>${esc(x.transaction_date)}</td><td>${bankBadge(x.bank_name)}</td><td>${movementKindBadge(x)}</td><td>${transactionTypeBadge(x)}</td><td class="mono">${esc(x.description)}${mccStatusHtml(x)}</td><td>${counterpartyCellHtml(x)}</td><td>${categoryCellHtml(x)}</td><td>${movementContextHtml(x)}</td><td><strong>${euro(x.amount)}</strong></td><td>${statusBadgeForMovement(x)}</td><td><button class="btn ghost compact" data-edit-movement="${x.id}">${esc(movementWorkState(x).action)}</button></td></tr>`).join('')}</tbody></table></div>`}
@@ -3685,7 +3780,8 @@ function activateMainTab(name){
   syncDashboardProcessNavigation(name);
   window.BudgetFamilyNavigation?.select(name==='overview'&&!$('importUploadPanel').classList.contains('hidden')?'import':name);
   if(name==='coherence'){qualityPage.load();if(!openingDashboard)qualityPage.review()}
-  if(name==='catalogs'&&catalogTab==='accounts')accountIbanPage.load();
+  if(name==='catalogs')setCatalogTab(catalogTab,false);
+  if(name==='categorization'&&catData){renderMovementsPage();loadMovementSuggestions()}
 }
 function openAutomationTarget(kind,id){
   activateMainTab('catalogs');
@@ -3814,6 +3910,10 @@ function setCatalogTab(name,scroll=true){
   document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.classList.toggle('active',b.dataset.catalogTab===catalogTab));
   document.querySelectorAll('[data-catalog-panel]').forEach(p=>p.classList.toggle('active',p.dataset.catalogPanel===catalogTab));
   if(catalogTab==='accounts')accountIbanPage.load();
+  else if(catData&&!$('tab-catalogs').classList.contains('hidden')){
+    loadCatalogExtras();
+    renderCatalogs();
+  }
   if(scroll){const nav=document.querySelector('.catalog-subnav');if(nav)nav.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 function updateCatalogCounts(){
@@ -3825,13 +3925,15 @@ function updateCatalogCounts(){
   if($('catalogCountRules'))$('catalogCountRules').textContent=nfmt((catData?.compoundRules||[]).length);
   if($('catalogCountParsing'))$('catalogCountParsing').textContent=nfmt((catData?.parsingRules||[]).length);
 }
-function renderCatalogs(){
-  const cats=catData?.categories||[];
-  const parties=catData?.counterparties||[];
+function syncCounterpartyDatalists(parties){
   const sortedParties=parties.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'it',{sensitivity:'base'}));
-
   if($('v62CounterpartyOptions'))$('v62CounterpartyOptions').innerHTML=sortedParties.map(x=>`<option value="${esc(x.name)}"></option>`).join('');
   if($('v62CounterpartyFilterOptions'))$('v62CounterpartyFilterOptions').innerHTML='<option value="— senza controparte —"></option>'+sortedParties.map(x=>`<option value="${esc(x.name)}"></option>`).join('');
+  return sortedParties;
+}
+function renderCatalogs(){
+  const cats=catData?.categories||[];
+  const sortedParties=syncCounterpartyDatalists(catData?.counterparties||[]);
 
   const keepParent=$('categoryParent')?.value||'';
   const rootCategories=cats.filter(c=>!c.parent_id).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'it',{sensitivity:'base'}));
@@ -3871,7 +3973,11 @@ function renderCatalogs(){
   if($('mccOptions'))$('mccOptions').innerHTML=(catData?.mccRules||[]).map(r=>`<option value="${esc(r.mcc_code)}">${esc(r.mcc_code+' — '+r.description)}</option>`).join('');
   if($('quickCounterpartyCategory'))$('quickCounterpartyCategory').innerHTML=categoryOptionsHtml({emptyLabel:'— nessuna categoria —',selected:$('quickCounterpartyCategory')?.value||''});
 
-  renderCategoriesCatalog();renderMerchantsCatalog();renderProjectsCatalog();renderTagsCatalog();renderMccCatalog();renderCompoundRulesCatalog();renderParsingRulesCatalog();fillClassificationSelects();updateCatalogCounts();setCatalogTab(catalogTab,false);
+  const renderPanel={categories:renderCategoriesCatalog,merchants:renderMerchantsCatalog,projects:renderProjectsCatalog,
+    tags:renderTagsCatalog,mcc:renderMccCatalog,rules:renderCompoundRulesCatalog,parsing:renderParsingRulesCatalog};
+  renderPanel[catalogTab]?.();
+  fillClassificationSelects();
+  updateCatalogCounts();
 }
 
 function analysisDirectionLabel(){return analysisDirection==='INCOME'?'Entrate':'Uscite'}
@@ -4824,10 +4930,8 @@ function syncCounterpartyPeriodControls(){
     b.className='btn '+(b.dataset.counterpartyPeriod===counterpartyPeriod?'secondary':'ghost')+' compact';
   });
 }
-function counterpartyStats(m){
-  const allMovements=(catData?.movements||[]).filter(x=>x.counterparty_id===m.id);
+function counterpartyStats(m,allMovements=(catData?.movements||[]).filter(x=>x.counterparty_id===m.id),period=counterpartyPeriodInfo()){
   const movements=allMovements.filter(movementMatchesAnalysisDirection);
-  const period=counterpartyPeriodInfo();
   const periodMovements=movements.filter(x=>String(x.transaction_date||'')>=period.start&&String(x.transaction_date||'')<=period.end);
   const activeSet=new Set(periodMovements.map(x=>String(x.transaction_date||'').slice(0,7)).filter(Boolean));
   const activeMonths=activeSet.size,denom=Math.max(1,period.month_count),activePct=Math.round(activeMonths/denom*100);
@@ -4892,15 +4996,21 @@ function counterpartyNetHtml(s){
   return `<strong class="${cls}">${euroInt(s.volume)}</strong>`;
 }
 function counterpartyEnriched(){
+  const period=counterpartyPeriodInfo(),byMerchant=new Map();
+  for(const row of catData?.movements||[]){
+    if(!row.counterparty_id)continue;
+    if(!byMerchant.has(row.counterparty_id))byMerchant.set(row.counterparty_id,[]);
+    byMerchant.get(row.counterparty_id).push(row);
+  }
   return (catData?.counterparties||[]).map(m=>{
-    const stats=counterpartyStats(m),category=counterpartyCategoryMeta(m),statuses=counterpartyStatusInfo(m,stats);
+    const stats=counterpartyStats(m,byMerchant.get(m.id)||[],period),category=counterpartyCategoryMeta(m),statuses=counterpartyStatusInfo(m,stats);
     return {...m,_stats:stats,_category:category,_statuses:statuses,_status_priority:statuses.some(x=>x.key==='DUPLICATE')?0:statuses.some(x=>x.key==='NO_CATEGORY')?1:statuses.some(x=>x.key==='NO_ALIAS')?2:statuses.some(x=>x.key==='STALE')?3:8};
   });
 }
 function renderCounterpartyKpis(all,registryAll=all){
   const aliases=all.reduce((s,x)=>s+Number(x._stats.period_alias_count||0),0),movements=all.reduce((s,x)=>s+x._stats.period_movement_count,0);
   const noCategory=all.filter(x=>!x.default_category_id).length,noAlias=all.filter(x=>!x._stats.alias_count).length;
-  const duplicateUnavailable=!!duplicateSuggestionsError;
+  const duplicateUnavailable=catalogDuplicatesLoading||!!duplicateSuggestionsError;
   const dup=duplicateUnavailable?null:registryAll.filter(x=>!!x._stats.duplicate).length,duplicatePairs=duplicateUnavailable?null:(duplicateSuggestions||[]).length;
   const bootstrapPeriod=all.filter(x=>x._stats.bootstrap).length;
   const items=[
@@ -4909,7 +5019,7 @@ function renderCounterpartyKpis(all,registryAll=all){
     ['MOVEMENTS','Movimenti',movements,counterpartyPeriodLabel()+' · '+analysisDirectionLabel().toLowerCase()],
     ['NO_CATEGORY','Senza categoria',noCategory,'default mancante'],
     ['NO_ALIAS','Senza alias',noAlias,'riconoscimento da verificare'],
-    ['DUPLICATE','Possibili duplicati',duplicateUnavailable?'—':dup,duplicateUnavailable?'detector non disponibile':nfmt(duplicatePairs)+' coppie · mostra entrambe'],
+    ['DUPLICATE','Possibili duplicati',duplicateUnavailable?'—':dup,duplicateUnavailable?(catalogDuplicatesLoading?'verifica in corso':'detector non disponibile'):nfmt(duplicatePairs)+' coppie · mostra entrambe'],
     ['MCC_BOOTSTRAP','Origine MCC',bootstrapPeriod,'con movimenti nel periodo']
   ];
   if(counterpartyPeriod==='ALL'){
@@ -5435,6 +5545,8 @@ document.querySelectorAll('[data-pipeline-next]').forEach(b=>b.addEventListener(
 ['pipelineStepCounterparty','pipelineStepCategory','pipelineStepContext'].forEach(id=>$(id)?.addEventListener('toggle',()=>{if($(id)?.open){for(const other of Object.values(classificationPipelineMap()))if(other!==id&&$(other))$(other).open=false}syncClassificationPipelineNav()}));
 $('classProject')?.addEventListener('change',()=>{updateClassificationPipelineState();updateClassificationSaveBar()});$('classTags')?.addEventListener('change',()=>{updateClassificationPipelineState();updateClassificationSaveBar()});
 ['movementSearch','movementStatus','movementAutomation','movementBank','movementKind','movementType','movementNote','movementReporting','movementDirection','movementCounterpartySearch','movementCounterparty','movementCategory','movementProject','movementTag','movementDateFrom','movementDateTo'].forEach(id=>{if($(id))$(id).value=''});renderMovements()}
+$('movementReloadBtn').onclick=loadMovementsData;
+$('categoryAuditRetry').onclick=()=>{managementExtras.delete('categories');loadCategoryDetails()};
 $('coherenceRefresh').onclick=loadCoherence;
 $('duplicateRefresh').onclick=loadCoherence;
 $('duplicateTable').addEventListener('click',e=>{const b=e.target.closest('[data-merge-counterparty]');if(b)mergeSuggestedCounterparty(b)});
