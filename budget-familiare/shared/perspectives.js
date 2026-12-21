@@ -205,7 +205,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports={mount,current:sto
     active=key;
     bar.querySelector(".bfn-title").textContent=routes[key][0];
 
-    const globalData=["import","coherence","receipts","loans","assidim","catalogs"].includes(key);
+    const globalData=["coherence","receipts","loans","assidim","catalogs"].includes(key);
     const note=bar.querySelector(".bfn-data-scope");
     note.hidden=!globalData;
     bar.querySelector(".bfn-quick-scope").hidden=globalData;

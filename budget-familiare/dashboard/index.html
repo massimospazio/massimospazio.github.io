@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.8.4-20261221"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.8.4-20261221">
-<script src="shared/perspectives.js?v=74.8.4-20261221"></script>
+<script src="shared/app-config.js?v=74.8.5-20261221"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.8.5-20261221">
+<script src="shared/perspectives.js?v=74.8.5-20261221"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -447,9 +447,8 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
         <div class="card kpi"><div class="label">Liquidità residua</div><div id="ovResidualYear" class="value">—</div><div class="sub">Entrate − spese − investimenti</div></div>
         <div class="card kpi"><div class="label">% entrate investita</div><div id="ovInvestmentRate" class="value">—</div><div class="sub">Investimenti / entrate</div></div>
       </div>
-      <div class="grid two">
-        <div class="card"><div class="section-title"><div><h2>Conti</h2><p>Copertura temporale e numero movimenti per banca/owner.</p></div></div><div id="accountsTable"></div></div>
-        <div class="card"><div class="section-title"><div><h2>Import recenti</h2><p>Stato dei file caricati.</p></div><div class="import-head-actions"><button id="openImportUpload" class="btn compact" type="button">＋ Carica movimenti</button><button id="toggleImportHistory" class="btn ghost compact" type="button">Storico import</button></div></div>
+      <div style="min-width:0">
+        <div class="card"><div class="section-title"><div><h2>Import recenti</h2><p>File del perimetro selezionato. Per gli import precedenti il dispositivo può essere sconosciuto.</p></div><div class="import-head-actions"><button id="openImportUpload" class="btn compact" type="button">＋ Carica movimenti</button><button id="toggleImportHistory" class="btn ghost compact" type="button">Storico import</button></div></div>
           <div id="importUploadPanel" class="import-upload-panel hidden">
             <div class="import-upload-grid">
               <div class="field"><label>Proprietario</label><select id="importOwner" class="select"></select></div>
@@ -1262,7 +1261,7 @@ async function loadAll(){
   await loadOverview();
   await loadMovementsData();
 }
-async function loadOverview(){try{overview=await rpc('dashboard_read_v1');renderOverview();await loadImportDuplicateReviews()}catch(e){console.error(e);$('accountsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`}}
+async function loadOverview(){try{overview=await rpc('dashboard_read_v1');renderOverview();await loadImportDuplicateReviews()}catch(e){console.error(e);$('importsTable').innerHTML=`<div class="msg error">${esc(e.message)}</div>`}}
 let movementLoad=null,movementRefreshQueued=false,movementSession=0,catalogDuplicatesLoading=false;
 const managementExtras=new Set();
 
@@ -1455,7 +1454,7 @@ const qualityPage=(()=>{
    const empty_months=a.empty_months.filter(m=>!statements.some(([start,end])=>start<=m&&day(end)>=day(shiftMonth(m,1))-1));
    return {...a,covered_until,empty_months,age,attention:age===null||age>=p.stale||empty_months.length>0};
   });
-  const files=v.files.map(f=>({...f,attention:!!f.problems||f.gap!==0||!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)}));
+  const files=v.files.map(f=>({...f,attention:!f.reviewed_at&&(!!f.problems||f.gap!==0||!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status))}));
   const balances=accounts.map(a=>{
    const checks=v.balances.filter(b=>b.account_id===a.id).map(b=>({...b,
     estimate:b.previous?b.initial+b.flow:null,delta:b.previous?b.observed-b.initial-b.flow:null}));
@@ -1617,7 +1616,7 @@ const qualityPage=(()=>{
  const item=(title,body,badge,action='')=>'<div class="listrow"><div><strong>'+title+'</strong><small>'+body+'</small></div>'+badge+action+'</div>';
  const clean=t=>'<p class="qclean">'+t+'</p>';
  const movementsLink=(id,t='Apri movimento')=>button('move:'+id,t);
- const fileName=f=>esc(f.filename||'Importazione')+' · '+date(f.d);
+ const fileName=f=>esc(/^telegram-[0-9a-f]{64}\.csv$/i.test(f.filename)?'Telegram · '+f.filename.slice(9,17):f.filename||'Importazione')+' · '+date(f.d);
  const monthName=new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric',timeZone:'UTC'});
  const monthShort=new Intl.DateTimeFormat('it-IT',{month:'short',year:'2-digit',timeZone:'UTC'});
  const continuityLabels={covered:'Copertura verificata',gap:'Pausa da verificare',seen:'Movimenti presenti',quiet:'Nessun movimento',outside:'Storico non disponibile'};
@@ -1657,16 +1656,31 @@ const qualityPage=(()=>{
    (c.state==='outside'?'':line('Movimenti registrati',nfmt(c.count))+line('Giorni coperti da estratti verificati',nfmt(c.coveredDays)+' su '+nfmt(c.to-c.from+1)))+
    (pauses?'<h3>Pause da verificare</h3>'+pauses:'')+detail);
  }
+ function fileReason(f){
+  const parts=[];
+  if(f.invalid_date!=null)parts.push('Riga '+nfmt(f.invalid_date)+' con data contabile assente o non valida.');
+  else if(f.first_issue!=null)parts.push('Controlla la riga '+nfmt(f.first_issue)+' nel dettaglio.');
+  const missing=Number(f.flagged??f.problems)-Number(f.unresolved||0);
+  if(missing>0)parts.push((missing===1?'Un errore di lettura segnalato':nfmt(missing)+' errori di lettura segnalati')+' senza dettaglio della riga.'+
+   (f.recorded!=null&&f.total_rows!=null?' Righe presenti nel dettaglio '+nfmt(f.recorded)+' su '+nfmt(f.total_rows)+'.':'')+' Verifica date e importi nel file originale.');
+  if(f.gap==null)parts.push('Totale importato assente.');
+  else if(f.gap)parts.push('Scarto tra import e archivio di '+nfmt(Math.abs(f.gap))+' '+(Math.abs(f.gap)===1?'movimento':'movimenti')+'.');
+  if(f.status==='FAILED')parts.push('Import fallito. Controlla il formato e riprova.');
+  else if(f.status==='PROCESSING')parts.push('Import in corso. Aggiorna tra poco.');
+  return parts.join(' ');
+ }
  function importsView(){
   const {accounts,files}=results;
-  const warning=files.filter(f=>f.attention),good=files.filter(f=>!f.attention);
-  const filesList=a=>a.map(f=>item(fileName(f),esc(f.label)+'<br>'+f.posted+' movimenti attivi + '+f.archived+' copie archiviate · '+(f.declared??'—')+' registrati all’importazione',
-   mark(f.attention?'amber':'green',[f.problems?f.problems+' righe segnalate':'',f.gap==null?'Totale assente':f.gap?'Scarto di '+f.gap+' righe':'',!['COMPLETED','COMPLETED_WITH_ERRORS'].includes(f.status)?esc(f.status):''].filter(Boolean).join(' · ')||'Conteggi coerenti'),button('file:'+f.id,'Apri file'))).join('');
+  const warning=files.filter(f=>f.attention),good=files.filter(f=>!f.attention&&!f.reviewed_at),done=files.filter(f=>f.reviewed_at);
+  const filesList=a=>a.map(f=>item(fileName(f),esc(f.label)+'<br>'+f.posted+' movimenti attivi + '+f.archived+' copie archiviate su '+(f.declared??'—')+' registrati'+
+   (f.attention||f.reviewed_at?'<br><b>'+fileReason(f)+'</b>':''),
+   mark(f.attention?'amber':'green',f.reviewed_at?'Verificato il '+date(f.reviewed_at):f.attention?'Da verificare':'Conteggi coerenti'),
+   button('file:'+f.id,'Apri file'))).join('');
   return continuityView()+card('Fino a quando sono aggiornati i conti?','Segnalo i mesi interi senza movimenti dalla prima operazione e le pause di almeno '+prefs.stale+' giorni. Anche un conto poco usato può risultare fermo.',
    accounts.map(a=>item(esc(a.label),a.last_day?'Dal '+date(a.first_day)+' al '+date(a.last_day)+' · '+a.movements+' movimenti'+(a.empty_months.length?'<br>Mesi senza operazioni · '+a.empty_months.map(x=>date(x).slice(3)).join(', '):''):'Nessuna operazione disponibile',
     mark(a.attention?'amber':'green',!a.last_day?'Da avviare':a.age+' giorni dall’ultimo movimento'))).join('')+button('upload','Importa un estratto conto →'))+
-   card('Controllo dei file','Confronto fra righe importate, movimenti attivi e copie archiviate. Gli scarti già riconosciuti come duplicati non sono errori. Le segnalazioni di lettura vanno verificate nel file originale.',
-    (filesList(warning)||clean('Nessuna incongruenza nei conteggi dei file.'))+'<details><summary>Altri file · '+good.length+'</summary>'+filesList(good)+'</details>');
+   card('Controllo dei file','Apri file e confronta le operazioni con l’estratto conto. Se non manca nulla, scegli «Segna come verificato». Se manca un movimento, importa un CSV corretto e ricontrolla. I duplicati già riconosciuti sono esclusi dagli errori.',
+    (filesList(warning)||clean('Nessuna incongruenza nei conteggi dei file.'))+'<details><summary>File verificati · '+done.length+'</summary>'+filesList(done)+'</details><details><summary>Altri file · '+good.length+'</summary>'+filesList(good)+'</details>');
  }
  function checkRow(b){
   return item(date(b.previous)+' → '+date(b.d),'Saldo iniziale '+signed(b.initial)+' · Movimenti '+signed(b.flow)+'<br>Ricostruito <b>'+signed(b.estimate)+'</b> · Rilevato <b>'+signed(b.observed)+'</b>',mark(b.delta?'red':'green',b.delta?'Scarto '+signed(b.delta):'Riconciliato'),button('interval:'+b.account_id+':'+b.d,'Verifica calcolo'));
@@ -1736,6 +1750,47 @@ const qualityPage=(()=>{
   };
  }
 
+ let inspectedFile=null,fileRequest=0;
+ function reviewPanel(f,modal){
+  if(!f.reviewable&&!f.flagged&&f.gap===0&&f.status==='COMPLETED')return '';
+  const label=f.reviewed_at?'Riapri segnalazione':'Segna come verificato';
+  return '<p><strong>'+fileReason(f)+'</strong></p>'+
+   (f.reviewable?'<p>'+(f.reviewed_at?'Verifica registrata il '+date(f.reviewed_at)+'.':'Confronta date e importi con l’estratto conto. Se manca un’operazione, lascia aperta la segnalazione e importa il CSV corretto. Conferma solo se tutte le operazioni risultano presenti.')+' La verifica non modifica i movimenti.</p>'+
+    (modal?button('review-file',label,'primary'):'<button class="btn compact" data-review-import>'+label+'</button>'):'');
+ }
+ async function inspectFile(id){
+  const n=++fileRequest;
+  inspectedFile=null;
+  pop('Verifica del file','<p>Caricamento…</p>');
+  try{
+   const detail=await rpc('dashboard_import_detail_v1',{p_import_id:id});
+   if(n!==fileRequest||!el('Modal').open)return;
+   const f=inspectedFile=detail.summary;
+   pop('Verifica del file', '<p>'+esc(f.owner)+' · '+esc(f.bank)+' · '+date(f.imported_at)+' · '+esc(importChannel(f.filename))+'</p>'+
+    '<p style="overflow-wrap:anywhere">'+esc(displayImportFilename(f.filename))+'</p>'+
+    line('Nuovi movimenti',nfmt(f.imported_audit))+line('Duplicati ignorati',nfmt(f.duplicates))+line('Righe informative',nfmt(f.informational))+
+    button('download-file','Scarica originale')+
+    reviewPanel(f,true)+
+    importAuditSection('PROBLEM','Righe da controllare',detail.rows,'',true)+
+    '<details><summary>Confronta le righe del file</summary>'+detail.rows.map(r=>line('Riga '+nfmt(r.row_number)+' · '+esc(r.movement_date||'—')+' · '+esc(r.description||r.causale||'—'),esc(importRawAmountLabel(r)))).join('')+'</details>');
+  }catch(e){if(n===fileRequest&&el('Modal').open)el('Content').textContent=e.message||'Riprova tra poco.'}
+ }
+ async function saveFileReview(f,modal=false){
+  if(!f?.reviewable||busy)return;
+  busy=true;
+  const n=fileRequest;
+  try{
+   await rpc('dashboard_review_import_v1',{p_id:f.id,p_revision:f.revision,p_reviewed:!f.reviewed_at});
+   if(modal&&n===fileRequest)el('Modal').close();
+   if(currentImportDetail?.summary?.id===f.id){
+    currentImportDetail=null;$('importDetailPanel').classList.add('hidden');
+   }
+   await Promise.all([loadOverview(),load()]);
+   el('Feedback').textContent=f.reviewed_at?'Segnalazione riaperta.':'Controllo salvato. Puoi riaprirlo in File verificati.';
+   if(!modal&&!currentImportDetail&&!$('tab-overview').classList.contains('hidden'))await openImportDetail(f.id);
+  }catch(e){alert(e.message||'Aggiorna i dati e riprova.')}
+  finally{busy=false}
+ }
  function monitorAction(k){
   if(k.startsWith('level')||k.startsWith('metric')){
    if(k.startsWith('level')){level=Number(k.slice(5));section=0}
@@ -1757,7 +1812,9 @@ const qualityPage=(()=>{
   if(k==='thresholds'){thresholds();return true}
   if(k==='defaults'){for(const [key,value] of Object.entries(monitorDefaults))el('Prefs').elements[key].value=value;return true}
   if(k==='upload'){openImportNavigation();return true}
-  if(k.startsWith('file:')){activateMainTab('overview');openImportDetail(k.slice(5));return true}
+  if(k.startsWith('file:')){inspectFile(k.slice(5));return true}
+  if(k==='download-file'){downloadImportFile(inspectedFile);return true}
+  if(k==='review-file'){saveFileReview(inspectedFile,true);return true}
   if(k.startsWith('move:')){
    const row=catData?.movements?.find(x=>x.id===k.slice(5));
    if(!row){pop('Movimento non disponibile','<p>Attendi il caricamento dei movimenti, poi aggiorna i dati.</p>');return true}
@@ -1976,8 +2033,8 @@ const qualityPage=(()=>{
  }
  root.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)act(b.dataset.q)});
  el('Modal').oncancel=e=>{if(busy)e.preventDefault()};
- el('Modal').onclose=()=>{pending=null};
- return {load,review,openBalances(){level=2;section=1},visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
+ el('Modal').onclose=()=>{pending=null;fileRequest++;inspectedFile=null};
+ return {load,review,reviewPanel,saveFileReview,openBalances(){level=2;section=1},visible:rows=>issue==='all'?rows:rows.filter(r=>r.coherence_status==='MISALIGNED'&&groupTitle(r)===issue),
   imports:n=>el('Imports').textContent=n==null?'Verifica import ING':n+' in attesa · Import ING',
   clear(){epoch++;reviewEpoch++;level=1;section=0;monitor=results=continuity=null;allContinuityMonths=false;data=null;coherenceData=null;pending=null;selected=null;find='';filter='strong';active=0;el('Modal').close();
     for(const k of ['Work','Tiles','Nav','Content','Status','Feedback','Summary','Tools','Levels'])el(k).textContent='';
@@ -2058,18 +2115,31 @@ function coherenceOpenMovement(id){
 
 
 let showAllImports=false;
-let currentImportDetail=null;
+let currentImportDetail=null,importRequest=0;
 
+function importScope(){return window.BudgetFamilyPerspectives?.current?.()||'MASSIMO'}
+function importOwned(x){return importScope()==='FAMILY'||String(x?.owner||'').trim().toUpperCase()===importScope()}
+function importChannel(name){
+ const value=String(name||'');
+ if(/^telegram-[0-9a-f]{64}\.csv$/i.test(value))return 'Telegram';
+ const match=value.match(/^\d{8}T\d{6}_[a-f0-9]{8}(?:_(mobile|desktop))?__/i);
+ return !match?'Non registrata':match[1]?'App '+match[1].toLowerCase():'App · dispositivo ignoto';
+}
+function importDevice(){
+ const ua=navigator.userAgent||'';
+ return navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'mobile':'desktop';
+}
 function syncImportOwnerOptions(accounts){
   const el=$('importOwner');if(!el)return;
   const previous=el.value;
   let names=[...new Set((accounts||[]).map(x=>String(x.owner||'').trim()).filter(x=>['Massimo','Luisa'].includes(x)))];
   if(!names.length)names=['Massimo','Luisa'];
+  if(importScope()!=='FAMILY')names=names.filter(owner=>importOwned({owner}));
   el.innerHTML=names.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
   el.value=names.includes(previous)?previous:(names.includes('Massimo')?'Massimo':names[0]);
 }
 function displayImportFilename(name){
-  return String(name||'').replace(/^\d{8}T\d{6}_[a-f0-9]{8}__/i,'');
+  return String(name||'').replace(/^\d{8}T\d{6}_[a-f0-9]{8}(?:_mobile|_desktop)?__/i,'');
 }
 function safeImportFilename(name){
   const raw=String(name||'movimenti.csv').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -2103,11 +2173,11 @@ async function uploadBankImport(){
   if(!/\.csv$/i.test(file.name))return importUploadMessage('Il file deve essere in formato CSV.','error');
   if(file.size>20*1024*1024)return importUploadMessage('Il file supera 20 MB.','error');
   const folder=importOwnerFolder(owner);
-  if(!folder)return importUploadMessage('Proprietario non valido.','error');
+  if(!folder||!importOwned({owner}))return importUploadMessage('Proprietario non valido.','error');
   const now=new Date(),pad=n=>String(n).padStart(2,'0');
   const stamp=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'T'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
   const token=crypto.randomUUID().slice(0,8);
-  const storedName=stamp+'_'+token+'__'+safeImportFilename(file.name);
+  const storedName=stamp+'_'+token+'_'+importDevice()+'__'+safeImportFilename(file.name);
   const storagePath=folder+'/inbox/'+storedName;
   setBusy(btn,true,'Carico');
   $('importFile').disabled=true;$('importOwner').disabled=true;$('cancelImportUpload').disabled=true;
@@ -2160,7 +2230,8 @@ function importStateInfo(x){
   const problems=Number(x?.open_anomalies??x?.problems??0);
   if(raw==='FAILED')return {label:'Fallito',cls:'error'};
   if(raw==='PROCESSING')return {label:'In corso',cls:'processing'};
-  if(problems>0)return {label:'Da verificare',cls:'warn'};
+  if(x.reviewed_at)return {label:'Verificato',cls:'ok'};
+  if(problems>0||x.reviewable)return {label:'Da verificare',cls:'warn'};
   return {label:'Completato',cls:'ok'};
 }
 function importStateBadge(x){const s=importStateInfo(x);return '<span class="import-status '+s.cls+'">'+esc(s.label)+'</span>'}
@@ -2170,8 +2241,11 @@ async function loadImportDuplicateReviews(){
  const panel=$('duplicateReviewPanel');if(!panel)return;
  try{
   const result=await rpc('dashboard_ing_duplicate_reviews_v1',{p_limit:100});
-  pendingDuplicateReviews=Array.isArray(result?.rows)?result.rows:[];
-  const total=Number(result?.pending_count||pendingDuplicateReviews.length);qualityPage.imports(total);
+  const reviews=Array.isArray(result?.rows)?result.rows:[];
+  const visible=new Set((overview?.imports||[]).filter(importOwned).map(x=>x.id));
+  pendingDuplicateReviews=reviews.filter(r=>visible.has(r.import_id));
+  const total=importScope()==='FAMILY'?Number(result?.pending_count||reviews.length):pendingDuplicateReviews.length;
+  qualityPage.imports(Number(result?.pending_count||reviews.length));
   if(!total){panel.innerHTML='<div class="duplicate-review-clear">✓ Nessun potenziale duplicato ING in attesa di conferma.</div>';return}
   panel.innerHTML='<div class="duplicate-review-heading"><div><strong>Potenziali duplicati ING da verificare · '+nfmt(total)+'</strong>'+
    '<p>Stesso conto, data e importo (con segno). Questi movimenti sono temporaneamente <b>fuori da consuntivi, budget e previsioni</b>, finché non decidi.</p></div>'+
@@ -2213,16 +2287,16 @@ async function resolveImportDuplicateReview(id,decision,button){
  }
 }
 function renderImports(imports){
-  const all=imports||[],rows=showAllImports?all:all.slice(0,5);
+  const all=(imports||[]).filter(importOwned),rows=showAllImports?all:all.slice(0,5);
   if($('toggleImportHistory')){
     $('toggleImportHistory').textContent=showAllImports?'Solo recenti':('Storico import'+(all.length>5?' ('+nfmt(all.length)+')':''));
   }
-  const desktop='<div class="imports-desktop table-wrap"><table class="table"><thead><tr><th>Data</th><th>File</th><th>Banca</th><th>Esito</th><th>Nuovi</th><th>Duplicati</th><th>Problemi</th><th></th></tr></thead><tbody>'+
-    (rows.length?rows.map(x=>'<tr><td>'+esc((x.imported_at||'').slice(0,10))+'</td><td>'+esc(displayImportFilename(x.filename))+'</td><td>'+esc(String(x.bank||'').replace(/_/g,' '))+'</td><td>'+importStateBadge(x)+'</td><td>'+nfmt(x.imported_rows)+'</td><td>'+nfmt(x.duplicates)+'</td><td>'+nfmt(x.open_anomalies)+'</td><td><div class="compact-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></td></tr>').join(''):'<tr><td colspan="8" class="muted">Nessun import</td></tr>')+
+  const desktop='<div class="imports-desktop table-wrap"><table class="table" style="table-layout:auto;min-width:860px"><thead><tr><th>Data</th><th>Proprietario</th><th>Modalità</th><th>File</th><th>Banca</th><th>Esito</th><th>Nuovi</th><th>Duplicati</th><th>Problemi</th><th></th></tr></thead><tbody>'+
+    (rows.length?rows.map(x=>'<tr><td>'+esc((x.imported_at||'').slice(0,10))+'</td><td>'+esc(x.owner)+'</td><td>'+esc(importChannel(x.filename))+'</td><td style="overflow-wrap:anywhere">'+esc(displayImportFilename(x.filename))+'</td><td>'+esc(String(x.bank||'').replace(/_/g,' '))+'</td><td>'+importStateBadge(x)+'</td><td>'+nfmt(x.imported_rows)+'</td><td>'+nfmt(x.duplicates)+'</td><td>'+nfmt(x.open_anomalies)+'</td><td><div class="compact-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></td></tr>').join(''):'<tr><td colspan="10" class="muted">Nessun import</td></tr>')+
     '</tbody></table></div>';
   const mobile='<div class="import-mobile-list">'+(rows.length?rows.map(x=>{
     const rawOnly=Number(x.raw_only||0),problems=Number(x.open_anomalies||0);
-    return '<div class="import-mobile-card"><div class="import-mobile-top"><div><div class="import-mobile-name">'+esc(displayImportFilename(x.filename))+'</div><div class="import-mobile-meta">'+esc((x.imported_at||'').slice(0,10))+' · '+esc(String(x.bank||'').replace(/_/g,' '))+'</div></div>'+importStateBadge(x)+'</div><div class="import-mobile-counts"><strong>'+nfmt(x.imported_rows)+' nuovi</strong> · '+nfmt(x.duplicates)+' duplicati'+(rawOnly?' · '+nfmt(rawOnly)+' esclusi':'')+(problems?' · <strong>'+nfmt(problems)+' da verificare</strong>':'')+'</div><div class="import-mobile-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></div>';
+    return '<div class="import-mobile-card"><div class="import-mobile-top"><div><div class="import-mobile-name">'+esc(displayImportFilename(x.filename))+'</div><div class="import-mobile-meta">'+esc(x.owner)+' · '+esc(importChannel(x.filename))+' · '+esc((x.imported_at||'').slice(0,10))+' · '+esc(String(x.bank||'').replace(/_/g,' '))+'</div></div>'+importStateBadge(x)+'</div><div class="import-mobile-counts"><strong>'+nfmt(x.imported_rows)+' nuovi</strong> · '+nfmt(x.duplicates)+' duplicati'+(rawOnly?' · '+nfmt(rawOnly)+' esclusi':'')+(problems?' · <strong>'+nfmt(problems)+' da verificare</strong>':'')+'</div><div class="import-mobile-actions"><button class="btn ghost compact" data-import-detail="'+esc(x.id)+'">Dettagli</button><button class="btn ghost compact" data-import-download="'+esc(x.id)+'">↓ CSV</button></div></div>';
   }).join(''):'<div class="muted">Nessun import</div>')+'</div>';
   $('importsTable').innerHTML=desktop+mobile;
 }
@@ -2284,24 +2358,25 @@ function renderImportDetail(detail){
   const duplicates=rows.filter(x=>x.result_kind==='DUPLICATE').length;
   const informational=rows.filter(x=>x.result_kind==='INFORMATIONAL').length;
   const problems=rows.filter(x=>x.result_kind==='PROBLEM').length;
-  const state=importStateInfo({...s,open_anomalies:problems});
+  const state=importStateInfo({...s,open_anomalies:s.flagged??problems});
   const auditTotal=imported+duplicates+informational+problems,total=Number(s.total_rows||0),auditOk=auditTotal===total;
   const technicalStatus=String(s.status||'').toUpperCase(),processing=technicalStatus==='PROCESSING';
   const progressPct=total>0?Math.min(100,Math.round(auditTotal/total*100)):0;
-  box.innerHTML='<div class="section-title"><div><h3 style="margin:0">Audit import</h3><p style="margin:3px 0 0">'+esc(displayImportFilename(s.filename))+' · '+esc(String(s.bank||'').replace(/_/g,' '))+'</p></div><button class="btn ghost compact" data-close-import-detail>Chiudi</button></div>'+
+  box.innerHTML='<div class="section-title"><div><h3 style="margin:0">Audit import</h3><p style="margin:3px 0 0">'+esc(s.owner)+' · '+esc(importChannel(s.filename))+' · '+esc(displayImportFilename(s.filename))+' · '+esc(String(s.bank||'').replace(/_/g,' '))+'</p></div><button class="btn ghost compact" data-close-import-detail>Chiudi</button></div>'+
     '<div>'+('<span class="import-status '+state.cls+'">'+esc(state.label)+'</span>')+' <span class="muted small">Parser '+esc(s.parser_version||'—')+' · stato tecnico '+esc(s.status||'—')+'</span></div>'+
     '<div class="import-detail-grid">'+
       '<div class="import-detail-stat"><span class="label">Righe file</span><strong>'+nfmt(total)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">'+(processing?'Nuovi finora':'Nuovi')+'</span><strong>'+nfmt(imported)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Duplicati</span><strong>'+nfmt(duplicates)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Righe informative</span><strong>'+nfmt(informational)+'</strong></div>'+
-      '<div class="import-detail-stat"><span class="label">Problemi</span><strong>'+nfmt(problems)+'</strong></div>'+
+      '<div class="import-detail-stat"><span class="label">Problemi</span><strong>'+nfmt(s.flagged??problems)+'</strong></div>'+
       '<div class="import-detail-stat"><span class="label">Nuovi fuori budget</span><strong>'+nfmt(s.budget_excluded||0)+'</strong></div>'+
     '</div>'+
-    '<div class="import-audit-check '+(auditOk?'':'warn')+'"><strong>'+ (processing?'Elaborazione in corso':(auditOk?'Controllo completezza OK':'Controllo completezza da verificare')) +'</strong> · '+nfmt(auditTotal)+' righe '+(processing?'elaborate':'spiegate')+' su '+nfmt(total)+(processing?' · '+nfmt(progressPct)+'%':'')+'.</div>'+
+    '<div class="import-audit-check '+(auditOk||s.reviewed_at?'':'warn')+'"><strong>'+ (processing?'Elaborazione in corso':(auditOk?'Tutte le righe sono documentate':s.reviewed_at?'Scarto già verificato':'Controllo completezza da verificare')) +'</strong> · '+nfmt(auditTotal)+' righe '+(processing?'elaborate':'spiegate')+' su '+nfmt(total)+(processing?' · '+nfmt(progressPct)+'%':'')+'.</div>'+
+    qualityPage.reviewPanel(s,false)+
     (s.error_message&&problems>0?'<div class="msg error">'+esc(s.error_message)+'</div>':'')+
     '<div class="import-detail-actions"><button class="btn ghost compact" data-detail-download>↓ Scarica CSV originale</button></div>'+
-    importAuditSection('PROBLEM','Problemi',rows,'errori / righe non elaborate',problems>0)+
+    importAuditSection('PROBLEM','Righe con errore disponibile',rows,'errori / righe non elaborate',problems>0)+
     importAuditSection('INFORMATIONAL','Righe informative',rows,'non creano un movimento finanziario',problems===0&&informational>0)+
     importAuditSection('IMPORTED','Nuovi movimenti',rows,'movimenti creati da questo file',false)+
     importAuditSection('DUPLICATE','Duplicati',rows,'già presenti e ignorati',false);
@@ -2309,11 +2384,13 @@ function renderImportDetail(detail){
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function openImportDetail(id){
+  const request=++importRequest;currentImportDetail=null;
   const box=$('importDetailPanel');box.classList.remove('hidden');box.innerHTML='<div class="muted"><span class="spinner"></span>Carico riepilogo import…</div>';
   try{
     const detail=await rpc('dashboard_import_detail_v1',{p_import_id:id});
-    renderImportDetail(detail);
+    if(request===importRequest)renderImportDetail(detail);
   }catch(e){
+    if(request!==importRequest)return;
     box.innerHTML='<div class="msg error">'+esc(e.message||'Errore caricamento dettaglio import')+'</div>';
   }
 }
@@ -2339,7 +2416,7 @@ function renderOverview(){
   const accounts=(overview?.accounts||[]).filter(owned);
   const imports=(overview?.imports||[]).filter(owned);
   const transactions=(overview?.transactions||[]).filter(owned);
-  // Import forms are operational: keep every authorized account selectable.
+  // Keep the upload target aligned with the visible register.
   syncImportOwnerOptions(overview?.accounts||[]);
   const label=perspective==="FAMILY"?"familiari":perspective==="LUISA"?"di Luisa":"di Massimo";
   const expenseLabel=$('ovExpenseYear')?.closest('.kpi')?.querySelector('.label');
@@ -2359,7 +2436,7 @@ function renderOverview(){
   $('ovInvestmentYear').textContent=euro(investment);
   $('ovResidualYear').textContent=euro(residual);
   $('ovInvestmentRate').textContent=income>0?pct(investment/income*100):'—';
-  $('accountsTable').innerHTML=table(['Owner','Banca','Conto','Movimenti','Prima data','Ultima data'],accounts.map(x=>[x.owner,x.bank,x.account,nfmt(x.movements),x.first_date||'—',x.last_date||'—']));
+
   renderImports(imports);
 }
 function table(headers,rows){return `<div class="table-wrap"><table class="table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}" class="muted">Nessun dato</td></tr>`}</tbody></table></div>`}
@@ -5561,7 +5638,7 @@ $('coherenceTable').addEventListener('click',e=>{
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');setBusy(b,true,'Accesso');msg($('loginMsg'),'');const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});setBusy(b,false);if(error)return msg($('loginMsg'),error.message,true);showApp(data.user)};
 $('logoutBtn').onclick=async()=>{await sb.auth.signOut();showLogin()};
 $('openImportUpload').onclick=()=>{$('importUploadPanel').classList.toggle('hidden');if(!$('importUploadPanel').classList.contains('hidden'))syncImportOwnerOptions(overview?.accounts||[]);window.BudgetFamilyNavigation?.select($('importUploadPanel').classList.contains('hidden')?'overview':'import')};
-$('toggleImportHistory').onclick=()=>{showAllImports=!showAllImports;renderImports(overview?.imports||[])};
+$('toggleImportHistory').onclick=()=>{showAllImports=!showAllImports;renderOverview()};
 $('cancelImportUpload').onclick=()=>{window.BudgetFamilyNavigation?.select('overview');$('importUploadPanel').classList.add('hidden');importUploadMessage('');$('importFile').value=''};
 $('uploadImportFile').onclick=uploadBankImport;
 $('duplicateReviewPanel').addEventListener('click',e=>{
@@ -5574,7 +5651,8 @@ $('importsTable').addEventListener('click',e=>{
   const down=e.target.closest('[data-import-download]');if(down){const row=(overview?.imports||[]).find(x=>x.id===down.dataset.importDownload);downloadImportFile(row)}
 });
 $('importDetailPanel').addEventListener('click',e=>{
-  if(e.target.closest('[data-close-import-detail]')){$('importDetailPanel').classList.add('hidden');currentImportDetail=null;return}
+  if(e.target.closest('[data-close-import-detail]')){importRequest++;$('importDetailPanel').classList.add('hidden');currentImportDetail=null;return}
+  if(e.target.closest('[data-review-import]')){qualityPage.saveFileReview(currentImportDetail?.summary);return}
   if(e.target.closest('[data-detail-download]')){downloadImportFile(currentImportDetail?.summary);return}
   const movement=e.target.closest('[data-import-open-movement]');
   if(movement){activateMainTab('categorization');const row=(catData?.movements||[]).find(x=>x.id===movement.dataset.importOpenMovement);if(row)openClassify(row)}
