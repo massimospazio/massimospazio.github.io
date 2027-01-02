@@ -1,7 +1,7 @@
 // Canonical source: massimospazio/budget-familiare; public files are deployed automatically.
 (function(){
-  const APP_VERSION='V74.11.0';
-  const APP_RELEASE='Contanti · portafogli, spese condivise e trasferimenti';
+  const APP_VERSION='V74.12.0';
+  const APP_RELEASE='Portafogli contanti · movimenti autonomi e verifica del saldo';
   window.BudgetFamiliareApp=Object.freeze({version:APP_VERSION,release:APP_RELEASE});
   function apply(){
     document.querySelectorAll('[data-app-version]').forEach(function(el){el.textContent=APP_VERSION});

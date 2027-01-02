@@ -16,9 +16,9 @@ if (/\/dashboard\/(?:index\.html)?$/.test(location.pathname)) {
 <title>Budget Familiare — Dashboard gestione</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="shared/supabase-client.js?v=73.30.10.59-20261023"></script>
-<script src="shared/app-config.js?v=74.11.0-20261231"></script>
-<link rel="stylesheet" href="shared/perspectives.css?v=74.11.0-20261231">
-<script src="shared/perspectives.js?v=74.11.0-20261231"></script>
+<script src="shared/app-config.js?v=74.12.0-20270102"></script>
+<link rel="stylesheet" href="shared/perspectives.css?v=74.12.0-20270102">
+<script src="shared/perspectives.js?v=74.12.0-20270102"></script>
 <script src="shared/contextual-help.js?v=73.30.10.59-20261023" defer></script>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:0 8px 24px rgba(15,23,42,.06)}
@@ -482,7 +482,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
       <div class="grid kpis movement-kpis">
         <div class="card kpi"><div class="label">Tutti i movimenti</div><div id="kAll" class="value">—</div><div class="sub">Nel perimetro selezionato</div></div>
         <div class="card kpi"><div class="label">Da classificare</div><div id="kCategorize" class="value">—</div><div class="sub">Categoria mancante · priorità alta</div></div>
-        <div class="card kpi"><div class="label">Da rivedere</div><div id="kReview" class="value">—</div><div class="sub">Eccezioni MCC non automatizzabili</div></div>
+        <div class="card kpi"><div class="label">Da rivedere</div><div id="kReview" class="value">—</div><div class="sub">Categorie e controparti da rivedere</div></div>
         <div class="card kpi"><div class="label">Confermati</div><div id="kReviewed" class="value">—</div><div class="sub">Sempre riapribili</div></div>
         <div class="card kpi"><div class="label">Giroconti e bonifici familiari</div><div id="kInternalTransfers" class="value">—</div></div>
         <div class="card kpi"><div class="label">Copertura categorie</div><div id="kCategory" class="value">—</div></div>
@@ -640,7 +640,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
       <div class="card">
         <div class="section-title movement-head">
           <div><h2>Registro movimenti</h2><p>Un unico punto per movimenti da classificare, da revisionare e già confermati.</p></div>
-          <div class="view-toggle"><button id="viewList" class="btn secondary compact">Elenco</button><button id="viewGrouped" class="btn ghost compact">Raggruppa per controparte</button></div>
+          <div class="view-toggle"><button id="cashQuick" class="btn ghost compact" type="button">Contanti</button><button id="viewList" class="btn secondary compact">Elenco</button><button id="viewGrouped" class="btn ghost compact">Raggruppa per controparte</button></div>
         </div>
         <div class="movement-filters">
           <input id="movementSearch" class="input" placeholder="Cerca descrizione, controparte, categoria, causale, nota..." />
@@ -655,7 +655,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
             <option value="NONE">Non automatizzato</option>
           </select>
           <select id="movementBank" class="select"><option value="">Tutte le banche</option></select>
-          <select id="movementKind" class="select"><option value="">Tutti i canali</option><option value="CARTA">Carta</option><option value="BONIFICO">Bonifico</option><option value="ADDEBITO">Addebito</option><option value="ALTRO">Altro</option></select>
+          <select id="movementKind" class="select"><option value="">Tutti i canali</option><option value="CONTANTI">Contanti</option><option value="SPORTELLO">Prelievi e versamenti bancari</option><option value="CARTA">Carta</option><option value="BONIFICO">Bonifico</option><option value="ADDEBITO">Addebito</option><option value="ALTRO">Altro</option></select>
           <select id="movementType" class="select"><option value="">Tutti i tipi movimento</option><option value="EXPENSE">Spesa</option><option value="INCOME">Entrata</option><option value="TRANSFER">Tutti i trasferimenti</option><option value="TRANSFER_INTERNAL">↳ Tutti i giroconti e trasferimenti familiari</option><option value="TRANSFER_PERSONAL">↳ Giroconto personale</option><option value="TRANSFER_EXTERNAL">↳ Conto non monitorato</option><option value="TRANSFER_FAMILY">↳ Trasferimento familiare</option><option value="TRANSFER_PENDING">↳ Bonifico da verificare</option><option value="FEE">Commissione</option><option value="INTEREST">Interesse</option><option value="INVESTMENT">Investimento</option><option value="OTHER">Altro</option></select>
           <select id="movementNote" class="select"><option value="">Tutte le note</option><option value="HAS">Con nota</option><option value="NONE">Senza nota</option></select>
           <select id="movementReporting" class="select">
@@ -684,6 +684,24 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
           <span id="bulkMsg" class="small"></span>
           <span class="muted small bulk-movement-help">I campi lasciati vuoti restano invariati. Le modifiche sono manuali, confermano il movimento e lo rendono protetto; non creano alias o regole.</span>
         </div>
+        <section class="card" id="cashPanel" hidden style="margin:12px 0;padding:16px;border-inline-start:4px solid #0e9987">
+ <div class="section-title"><div><h3 style="margin:0">Portafogli contanti</h3><div class="note">Dal 1° ottobre 2026 a oggi · il saldo è teorico fino al conteggio fisico.</div></div>
+ <div class="view-toggle"><button type="button" class="btn secondary compact" id="cashAdd">+ Movimento</button><button type="button" class="btn ghost compact" id="cashCount">Verifica saldo</button></div></div>
+ <div id="cashWallets" aria-live="polite"></div>
+ <form hidden id="cashForm" style="margin-top:12px">
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:10px">
+ <label>Portafoglio<select class="select" id="cashPerson"></select></label>
+ <label>Operazione<select class="select" id="cashOp"><option value="out">Spesa</option><option value="in">Entrata</option><option value="saldo">Conteggio di oggi</option><option value="iniziale">Saldo al 01/10/2026</option></select></label>
+ <label>Importo in €<input class="input" required id="cashVal" inputmode="decimal" placeholder="0,00"></label>
+ <label id="cashDateBox">Data<input id="cashDay" required type="date" class="input" min="2026-10-01"></label>
+ <label id="cashCatBox">Categoria<select id="cashCat" class="select"></select></label>
+ <label id="cashMemoBox">Descrizione o controparte<input id="cashMemo" class="input" maxlength="180" required></label>
+ </div>
+ <p class="note" id="cashHint"></p>
+ <button id="cashSend" type="submit" class="btn secondary compact">Registra</button> <button type="button" id="cashCancel" class="btn ghost compact">Chiudi</button>
+ </form><div role="status" id="cashResult" style="margin-top:6px"></div>
+ <div class="note" id="cashFiltered"></div>
+</section>
         <div id="movementSummary" class="note"></div>
         <div id="movementLoadStatus" role="status" aria-live="polite"></div>
         <button id="movementReloadBtn" type="button" class="btn secondary compact hidden">Ricarica movimenti</button>
@@ -691,7 +709,7 @@ html[data-bf-theme=night] #qRoot{--bg:#10192a;--paper:#19263c;--ink:#edf3ff;--su
       </div>
     </section>
     <section id="tab-coherence" class="hidden">
-      <div id="qRoot">
+      <button id="cashQuality" class="btn ghost compact" style="white-space:normal;height:auto;margin-bottom:10px">Contanti · verifica portafogli</button><div id="qRoot">
         <div class="qhead"><div><h1>Qualità dei dati</h1><p id="qStatus" aria-live="polite"></p></div>
         <div class="qlinks"><button type="button" class="text" data-q="imports" id="qImports">Verifica import ING</button>
         <button type="button" class="text" data-q="help">Come si controlla ⓘ</button>
@@ -1324,7 +1342,7 @@ async function rpc(name,args={},plain=false){
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)showApp(session.user);else showLogin()}
 function showLogin(){
   clearTimeout(auditRefresh);importRequest++;currentImportDetail=null;qualityPage.clear();accountIbanPage.clear();
-  movementSession++;movementRefreshQueued=false;catData=null;managementExtras.clear();
+  cashRevision++;cashState=null;$('cashWallets').textContent='';$('cashResult').textContent='';$('cashQuality').textContent='Contanti · verifica portafogli';$('cashForm').hidden=true;movementSession++;movementRefreshQueued=false;catData=null;managementExtras.clear();
   deepLinkHandled=false;categoryDeepLinkHandled=false;selectedMovementIds.clear();
   counterpartyFuzzySuggestions=[];fuzzySuggestionsError=null;duplicateSuggestions=[];duplicateSuggestionsError=null;
   $('movementsTable').textContent='';
@@ -2628,10 +2646,11 @@ function counterpartyCategoryLabel(m){if(!m?.default_category_id)return 'Senza c
 
 function movementDirection(x){return Number(x?.amount||0)>=0?{key:'IN',label:'Entrata',cls:'in'}:{key:'OUT',label:'Uscita',cls:'out'}}
 function directionBadge(x){const d=movementDirection(x);return `<span class="pill ${d.cls}">${d.label}</span>`}
-function movementKindLabel(k){return ({BONIFICO:'Bonifico',CARTA:'Carta',ADDEBITO:'Addebito',ALTRO:'Altro'})[k]||'Altro'}
+function movementKindLabel(k){return ({CONTANTI:'Contanti',SPORTELLO:'Prelievo / versamento',BONIFICO:'Bonifico',CARTA:'Carta',ADDEBITO:'Addebito',ALTRO:'Altro'})[k]||'Altro'}
 function movementKindBadge(x){return `<span class="pill" title="Canale tecnico del movimento">${esc(movementKindLabel(x?.movement_kind))}</span>`}
 function transactionTypeLabel(t){return ({EXPENSE:'Spesa',INCOME:'Entrata',TRANSFER:'Trasferimento',FEE:'Commissione',INTEREST:'Interesse',INVESTMENT:'Investimento',OTHER:'Altro',OPENING_BALANCE:'Saldo iniziale'})[String(t||'').toUpperCase()]||t||'—'}
 function transferSemantic(row){
+  if(row?.transfer_kind==='CASH')return {key:'INTERNAL',kind:'CASH',label:row.raw_type==='CASH_MOVE'?'Tra portafogli':'Banca e contanti',title:'Spostamento interno escluso da entrate e spese.'};
   if(row?.transfer_kind==='FAMILY'){
     const family=window.BudgetFamilyPerspectives?.current?.()==='FAMILY';
     const label=family?'Trasferimento familiare':row.family_allocated?'Quota già attribuita':Number(row.amount)>0?'Entrata familiare':'Uscita familiare';
@@ -2869,12 +2888,90 @@ async function confirmFuzzyCounterparty(button){
     setBusy(button,false);
   }
 }
+let cashState=null,cashRevision=0,cashKey='',cashConfirm='',cashBusy=false;
+function cashPeople(){
+ return ['Massimo','Luisa'].filter(p=>importScope()==='FAMILY'||importScope()===p.toUpperCase());
+}
+function cashWarning(w){
+ if(+w.total_left<0)return 'Saldo negativo · verifica saldo iniziale e importazioni';
+ if(!w.checked)return 'Conteggio da fare';
+ if(Date.now()-Date.parse(w.checked)>31*86400000)return 'Conteggio da aggiornare';
+ return 'Verificato il '+new Date(w.checked).toLocaleDateString('it-IT',{timeZone:'Europe/Rome'});
+}
+function cashPaint(){
+ if(!cashState)return;
+ const people=cashPeople(),wallets=cashState.wallets;
+ const rows=people.map(p=>[p,wallets[p]]);
+ if(rows.length===2){
+  const sum={};for(const k of ['total_left','withdrawn','deposited','received','spent','internal'])sum[k]=rows.reduce((s,[,w])=>s+Number(w[k]),0);
+  rows.push(['Famiglia',sum]);
+ }
+ $('cashWallets').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px">'+rows.map(([p,w])=>
+ '<div style="padding:10px;border:1px solid #78909c55;border-radius:12px"><strong>'+p+' · '+euro(w.total_left)+'</strong><div class="note">Prelievi '+euro(w.withdrawn)+' · Incassi '+euro(w.received)+'<br>Spese '+euro(w.spent)+' · Versamenti '+euro(w.deposited)+'<br>Trasferimenti netti '+euro(w.internal)+'</div>'+
+ (p==='Famiglia'?'':'<div class="note">'+(w.opening==null?'Saldo iniziale assente':'Iniziale '+euro(w.opening))+' · '+cashWarning(w)+'</div>')+'</div>').join('')+'</div>';
+ $('cashQuality').textContent='Contanti · '+people.map(p=>p+' '+euro(wallets[p].total_left)+' · '+cashWarning(wallets[p])+(wallets[p].opening==null?' · saldo iniziale assente':'')).join(' / ');
+ if(!people.includes($('cashPerson').value)||$('cashPerson').options.length!==people.length) $('cashForm').hidden=true;
+}
+async function cashRefresh(){
+ const rev=++cashRevision;
+ try{const data=await rpc('dashboard_cash_v1');if(rev!==cashRevision)return;cashState=data;cashPaint()}
+ catch(e){if(rev===cashRevision){cashState=null;$('cashWallets').textContent=$('cashQuality').textContent='Portafogli non disponibili. Ricarica i dati.'}}
+}
+function cashRender(rows){
+ const active=$('movementKind').value==='CONTANTI';
+ $('cashPanel').hidden=!active;
+ if(!active){$('cashForm').hidden=true;return}
+ cashPaint();
+ const amount=fn=>rows.filter(fn).reduce((s,r)=>s+Number(r.amount),0);
+ $('cashFiltered').textContent='Con i filtri attivi · Prelevato '+euro(amount(r=>r.raw_type==='CASH_ATM'&&r.amount>0))+' · Incassato '+euro(amount(r=>r.transaction_type==='INCOME'))+' · Speso '+euro(Math.abs(amount(r=>r.transaction_type==='EXPENSE')))+' · Variazione '+euro(amount(r=>r.transaction_type!=='OPENING_BALANCE'));
+}
+function cashOpen(op){
+ if(!cashState){$('cashResult').textContent='Attendi il caricamento dei portafogli.';cashRefresh();return}
+ const form=$('cashForm');form.reset();form.hidden=false;
+ $('cashPerson').innerHTML=cashPeople().map(p=>'<option>'+p+'</option>').join('');
+ $('cashDay').max=$('cashDay').value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
+ $('cashOp').value=op;cashKey=crypto.randomUUID();cashFields();$('cashVal').focus();
+}
+function cashFields(){
+ const op=$('cashOp').value,entry=op==='out'||op==='in';
+ for(const id of ['cashDateBox','cashCatBox','cashMemoBox'])$(id).hidden=!entry;
+ $('cashDay').disabled=$('cashMemo').disabled=!entry;
+ $('cashCat').innerHTML='<option value="">Automatica</option>'+cashState.categories.filter(c=>c.income===(op==='in')).map(c=>'<option>'+esc(c.name)+'</option>').join('');
+ $('cashHint').textContent=entry?'Per correggere la classificazione apri il movimento dopo il salvataggio.':op==='saldo'?'Inserisci quanto hai fisicamente oggi. Prima di registrare una differenza controlla gli import e il saldo iniziale.':'Indica il contante posseduto prima dei movimenti del 1° ottobre. Una sola registrazione, esclusa dalle entrate.';
+ cashResetConfirm();
+}
+function cashResetConfirm(){cashConfirm='';$('cashResult').textContent='';$('cashSend').textContent=['in','out'].includes($('cashOp').value)?'Registra':'Mostra anteprima'}
+$('cashAdd').onclick=()=>cashOpen('out');$('cashCount').onclick=()=>cashOpen('saldo');
+$('cashOp').onchange=cashFields;$('cashForm').oninput=cashResetConfirm;
+$('cashCancel').onclick=()=>{$('cashForm').hidden=true;cashResetConfirm()};
+$('cashForm').onsubmit=async ev=>{
+ ev.preventDefault();if(cashBusy)return;
+ const raw=$('cashVal').value.trim(),op=$('cashOp').value,entry=['in','out'].includes(op),out=$('cashResult');
+ const v=Number(raw.replace(',','.'));
+ if(!/^\d{1,6}([.,]\d{1,2})?$/.test(raw)||(entry&&!v)){out.textContent='Verifica l’importo.';return}
+ const args={p_owner:$('cashPerson').value,p_action:entry?'add':cashConfirm?'conferma':op,p_key:cashKey,p_token:cashConfirm,p_amount:op==='out'?-v:v,p_category:$('cashCat').value||(op==='in'?'Altre entrate':'Da classificare'),p_detail:$('cashMemo').value.trim(),p_day:entry?$('cashDay').value:null};
+ cashBusy=true;$('cashSend').disabled=true;
+ try{
+  const data=await rpc('dashboard_cash_v1',args);
+  if(data.error){cashResetConfirm();out.textContent=data.error;return}
+  if(data.token){
+   if($('cashPerson').value!==args.p_owner||$('cashVal').value.trim()!==raw||op!==$('cashOp').value)return;
+   cashConfirm=data.token;out.textContent=args.p_owner+' · '+(op==='iniziale'?'Nuovo saldo teorico '+euro(Number(data.prior)+v):'Teorico '+euro(data.prior)+' · contato '+euro(v)+' · spesa non dettagliata da registrare oggi '+euro(data.prior-v));$('cashSend').textContent='Conferma';return;
+  }
+  $('cashForm').hidden=true;out.textContent='Registrazione completata'+(data.id?' · #'+data.id:'');cashConfirm='';await Promise.all([loadMovementsData(),cashRefresh()]);
+ }catch(e){out.textContent='Verifica il registro prima di riprovare. '+(e.message||'Errore di rete.')}
+ finally{cashBusy=false;$('cashSend').disabled=false}
+};
+function cashFocus(){activateMainTab('categorization');movementCategoryScopeIds=null;movementCategoryScopeLabel='';document.querySelectorAll('.movement-filters input,.movement-filters select').forEach(el=>{el.value=''});$('movementKind').value='CONTANTI';viewMode='list';renderMovements();cashRefresh();$('cashPanel').scrollIntoView({block:'center'})}
+$('cashQuick').onclick=cashFocus;$('cashQuality').onclick=cashFocus;
+
 function scopedMovementRows(){
   const rows=catData?.movements||[];
   const scope=window.BudgetFamilyPerspectives?.current?.()||'MASSIMO';
   return scope==='FAMILY'?rows:rows.filter(row=>String(row.owner_name||'').trim().toUpperCase()===scope);
 }
 function renderMovementsPage(){
+  cashRefresh();
   const rows=scopedMovementRows();
   const categorizable=rows.filter(row=>!['TRANSFER','OPENING_BALANCE'].includes(row.transaction_type));
   $('kAll').textContent=nfmt(rows.length);
@@ -2962,7 +3059,7 @@ function filteredMovements(){
 const movementCollator=new Intl.Collator('it',{numeric:true,sensitivity:'base'});
 function sortMovements(rows){const mult=sortDir==='asc'?1:-1;return [...rows].sort((a,b)=>{let av=a[sortKey],bv=b[sortKey];if(sortKey==='amount'){av=Math.abs(Number(a.amount||0));bv=Math.abs(Number(b.amount||0))}if(sortKey==='has_note'){av=String(a.user_note||'').trim()?1:0;bv=String(b.user_note||'').trim()?1:0}if(sortKey==='counterparty_name'){av=a.counterparty_name||'';bv=b.counterparty_name||''}if(sortKey==='category_path'){av=a.category_path||'';bv=b.category_path||''}if(sortKey==='description'){av=a.description||'';bv=b.description||''}if(typeof av==='number'||typeof bv==='number')return (Number(av||0)-Number(bv||0))*mult;return movementCollator.compare(String(av||''),String(bv||''))*mult})}
 function sortHeader(label,key){const arrow=sortKey===key?(sortDir==='asc'?' ↑':' ↓'):'';return `<button class="sortbtn" data-sort="${key}">${esc(label)}${arrow}</button>`}
-function renderMovements(){const rows=filteredMovements();$('movementSummary').textContent=`${nfmt(rows.length)} movimenti visualizzati · volume ${euro(rows.reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0))}${movementCategoryScopeLabel?' · categoria '+movementCategoryScopeLabel:''}${fuzzySuggestionsError?' · suggerimenti fuzzy non disponibili':''}`;$('viewList').className=`btn ${viewMode==='list'?'secondary':'ghost'} compact`;$('viewGrouped').className=`btn ${viewMode==='grouped'?'secondary':'ghost'} compact`;if(viewMode==='grouped')renderGrouped(rows);else renderMovementList(rows);syncBulkSelectionUi()}
+function renderMovements(){const rows=filteredMovements();cashRender(rows);$('movementSummary').textContent=`${nfmt(rows.length)} movimenti visualizzati · volume ${euro(rows.reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0))}${movementCategoryScopeLabel?' · categoria '+movementCategoryScopeLabel:''}${fuzzySuggestionsError?' · suggerimenti fuzzy non disponibili':''}`;$('viewList').className=`btn ${viewMode==='list'?'secondary':'ghost'} compact`;$('viewGrouped').className=`btn ${viewMode==='grouped'?'secondary':'ghost'} compact`;if(viewMode==='grouped')renderGrouped(rows);else renderMovementList(rows);syncBulkSelectionUi()}
 function syncBulkSelectionUi(){
   const count=selectedMovementIds.size,disabled=count===0;
   if($('bulkSelectedCount'))$('bulkSelectedCount').textContent=`${nfmt(count)} ${count===1?'selezionato':'selezionati'}`;
@@ -2974,7 +3071,7 @@ function syncBulkSelectionUi(){
 }
 function renderMovementList(rows){
   window.__movementRows=rows;
-  $('movementsTable').innerHTML=`<div class="table-wrap"><table class="table movement-table"><thead><tr><th style="width:3%"></th><th style="width:7%">${sortHeader('Data','transaction_date')}</th><th style="width:7%">${sortHeader('Banca','bank_name')}</th><th style="width:6%">${sortHeader('Canale','movement_kind')}</th><th style="width:7%">${sortHeader('Tipo movimento','transaction_type')}</th><th style="width:14%">${sortHeader('Descrizione','description')}</th><th style="width:10%">${sortHeader('Controparte','counterparty_name')}</th><th style="width:11%">${sortHeader('Categoria','category_path')}</th><th style="width:10%">Progetto / Tag</th><th style="width:3%">${sortHeader('Nota','has_note')}</th><th style="width:8%">${sortHeader('Importo','amount')}</th><th style="width:8%">Stato</th><th style="width:6%"></th></tr></thead><tbody>${rows.length?rows.map(x=>`<tr><td><input class="movement-select" type="checkbox" data-select-movement="${x.id}" ${selectedMovementIds.has(x.id)?'checked':''} /></td><td><strong>${esc(x.transaction_date)}</strong><br><span class="muted">${esc(x.owner_name)}</span></td><td>${bankBadge(x.bank_name)}</td><td>${movementKindBadge(x)}</td><td>${transactionTypeBadge(x)}</td><td><div class="desc mono">${esc(x.description)}</div><div class="muted small">${esc(x.raw_causale||x.raw_type||'')}</div>${mccStatusHtml(x)}</td><td>${counterpartyCellHtml(x)}</td><td>${categoryCellHtml(x)}</td><td class="context-cell">${movementContextHtml(x)}</td><td class="movement-note-cell">${movementNoteIcon(x)}</td><td><strong>${euro(x.amount)}</strong><br>${directionBadge(x)}</td><td>${statusBadgeForMovement(x)}</td><td><button class="btn ${movementWorkState(x).key==='CONFERMATO'?'ghost':'secondary'} compact" data-edit-movement="${x.id}">${esc(movementWorkState(x).action)}</button></td></tr>`).join(''):`<tr><td colspan="13" class="muted">Nessun movimento con i filtri selezionati.</td></tr>`}</tbody></table></div>`;
+  $('movementsTable').innerHTML=`<div class="table-wrap"><table class="table movement-table"><thead><tr><th style="width:3%"></th><th style="width:7%">${sortHeader('Data','transaction_date')}</th><th style="width:7%">${sortHeader('Banca','bank_name')}</th><th style="width:6%">${sortHeader('Canale','movement_kind')}</th><th style="width:7%">${sortHeader('Tipo movimento','transaction_type')}</th><th style="width:14%">${sortHeader('Descrizione','description')}</th><th style="width:10%">${sortHeader('Controparte','counterparty_name')}</th><th style="width:11%">${sortHeader('Categoria','category_path')}</th><th style="width:10%">Progetto / Tag</th><th style="width:3%">${sortHeader('Nota','has_note')}</th><th style="width:8%">${sortHeader('Importo','amount')}</th><th style="width:8%">Stato</th><th style="width:6%"></th></tr></thead><tbody>${rows.length?rows.map(x=>`<tr><td><input class="movement-select" type="checkbox" data-select-movement="${x.id}" ${selectedMovementIds.has(x.id)?'checked':''} /></td><td><strong>${esc(x.transaction_date)}</strong><br><span class="muted">${esc(x.owner_name)}</span></td><td>${bankBadge(x.bank_name)}</td><td>${movementKindBadge(x)}</td><td>${transactionTypeBadge(x)}</td><td><div class="desc mono">${esc(x.description)}</div><div class="muted small">${esc(x.movement_kind==='CONTANTI'?x.account_name:x.raw_causale||x.raw_type||'')}</div>${mccStatusHtml(x)}</td><td>${counterpartyCellHtml(x)}</td><td>${categoryCellHtml(x)}</td><td class="context-cell">${movementContextHtml(x)}</td><td class="movement-note-cell">${movementNoteIcon(x)}</td><td><strong>${euro(x.amount)}</strong><br>${directionBadge(x)}</td><td>${statusBadgeForMovement(x)}</td><td><button class="btn ${movementWorkState(x).key==='CONFERMATO'?'ghost':'secondary'} compact" data-edit-movement="${x.id}">${esc(movementWorkState(x).action)}</button></td></tr>`).join(''):`<tr><td colspan="13" class="muted">Nessun movimento con i filtri selezionati.</td></tr>`}</tbody></table></div>`;
   syncBulkSelectionUi();
 }
 function movementGroupIdentity(row){
@@ -3775,6 +3872,7 @@ function openMovementFromUrl(){
   openClassify(row);
 }
 function openClassify(row,options={}){
+  if(row?.movement_kind==='CONTANTI'&&row?.transaction_type==='TRANSFER'){alert(row.raw_type==='CASH_ATM'?'Questa riga è generata dal movimento bancario. Per correggerla apri il prelievo o versamento originale.':'Usa /contanti annulla NUMERO nella chat di Massimo per annullare entrambe le quote.');return}
   selectedRow={...row,raw_description:row.description,merchant_id:row.counterparty_id,sample_transaction_id:row.id,is_bank_transfer:row.movement_kind==='BONIFICO',__edit_baseline:classificationPersistedState(row),__immediate_action:options.immediateAction||''};
   $('quickCounterpartyBox').classList.add('hidden');$('transferDecision').classList.toggle('hidden',!selectedRow.is_bank_transfer);fillClassificationSelects();
   const dateTimeLabel=movementDateTimeLabel(row);
@@ -4052,7 +4150,7 @@ function activateMainTab(name){
   ['overview','categorization','coherence','catalogs'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==name));
   syncDashboardProcessNavigation(name);
   window.BudgetFamilyNavigation?.select(name==='overview'&&!$('importUploadPanel').classList.contains('hidden')?'import':name);
-  if(name==='coherence'){qualityPage.load();if(!openingDashboard)qualityPage.review()}
+  if(name==='coherence'){cashRefresh();qualityPage.load();if(!openingDashboard)qualityPage.review()}
   if(name==='catalogs')setCatalogTab(catalogTab,false);
   if(name==='categorization'&&catData){renderMovementsPage();loadMovementSuggestions()}
 }

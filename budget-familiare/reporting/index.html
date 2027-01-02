@@ -9,9 +9,9 @@
 <title>MiaFinanza — Reporting</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.min.js"></script>
 <script src="../shared/supabase-client.js?v=74.3.37-20261028"></script>
-<script src="../shared/app-config.js?v=74.11.0-20261231"></script>
-<link rel="stylesheet" href="../shared/perspectives.css?v=74.11.0-20261231">
-<script src="../shared/perspectives.js?v=74.11.0-20261231"></script>
+<script src="../shared/app-config.js?v=74.12.0-20270102"></script>
+<link rel="stylesheet" href="../shared/perspectives.css?v=74.12.0-20270102">
+<script src="../shared/perspectives.js?v=74.12.0-20270102"></script>
 <script src="../shared/contextual-help.js?v=74.3.37-20261028" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="../shared/health-reserve.css?v=74.3.37-20261028">
@@ -3058,7 +3058,7 @@ body:has(#appView:not(.hidden) > #budgetControlView:not(.hidden) > .bf-control-v
 <script src="../shared/scenario-strategy.js?v=74.3.37-20261028"></script>
 <script src="../shared/scenario-uncertainty.js?v=74.3.37-20261028"></script>
 <script src="../shared/baseline-uncertainty.js?v=74.3.37-20261028"></script>
-<script src="../shared/single-plan-board.js?v=74.11.0-20261231"></script>
+<script src="../shared/single-plan-board.js?v=74.12.0-20270102"></script>
 <script src="../shared/monthly-control.js?v=74.7.1-20261215"></script>
 <script>
 const sb=window.appSupabase;
@@ -3296,9 +3296,9 @@ function bfTransferStrip(){
  host.innerHTML='<div class="bf-scope-flow-subrow"><div><strong>Trasferimenti registrati · '+esc(({MASSIMO:"Massimo",LUISA:"Luisa",FAMILY:"Famiglia"})[bfScope()])+'</strong><small>'+(bfScope()==="FAMILY"?"I bonifici tra familiari sono esclusi da entrate e uscite consolidate.":"I bonifici tra familiari incidono sul bilancio individuale. Le quote già scorporate incidono solo sulla liquidità.")+'</small></div>'+
  '<div><small>Entrate trasferimenti</small><b>'+unit(total("transfer_in"))+'</b></div>'+
  '<div><small>Uscite trasferimenti</small><b>'+unit(total("transfer_out"))+'</b></div>'+
- '<div><small>Saldo movimenti conti</small><b>'+unit(total("account_flow_net"))+'</b></div></div>'+
+ '<div><small>Variazione conti bancari</small><b>'+unit(total("account_flow_net"))+'</b><small>Con contanti · '+unit(total("combined_flow_net"))+'</small></div></div>'+
  (limited?'<p class="muted small">Dettaglio trasferimenti limitato agli ultimi 24 mesi rispetto a tutto lo storico.</p>':'')+
- '<p class="muted small">Il campo Trasferimenti include anche operazioni ancora da riconciliare; non tutti sono bonifici fra i due titolari.</p>';
+ '<p class="muted small">I trasferimenti bancari comprendono anche prelievi e versamenti. La variazione con contanti include i portafogli dal 1° ottobre 2026.</p>';
 }
 async function rpc(name,args){
   const started=performance.now(),retryDelays=[0,1800,3200];
@@ -9615,7 +9615,7 @@ function showBudgetControlView(){
  const url=new URL(window.location.href);
  url.searchParams.set("view","control");url.searchParams.delete("phase");url.searchParams.delete("feature");
  history.replaceState(null,"",url);
- if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.11.0-20261231"></iframe>';
+ if(entering||!host.querySelector("iframe"))host.innerHTML='<iframe class="bf-control-v8-frame" title="Controllo Budget Familiare" src="./controllo.html?v=74.12.0-20270102"></iframe>';
 }
 
 window.showBudgetControlView=showBudgetControlView;
